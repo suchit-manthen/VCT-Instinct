@@ -31,6 +31,8 @@ class SyncAudit:
     elst_offset_ms: Optional[float]
     start_diff_ms: float
     duration: float
+    width: int
+    height: int
     is_synced: bool
 
 
@@ -91,6 +93,8 @@ def audit_av_sync(path: Path, *, max_drift_ms: float = 80.0) -> SyncAudit:
 
     v_start = float(v.get("start_time") or 0.0)
     a_start = float(a.get("start_time") or 0.0)
+    width = int(v.get("width") or 0)
+    height = int(v.get("height") or 0)
     start_diff_ms = round((a_start - v_start) * 1000.0, 1)
     dur = float(data.get("format", {}).get("duration") or 0.0)
 
@@ -114,6 +118,8 @@ def audit_av_sync(path: Path, *, max_drift_ms: float = 80.0) -> SyncAudit:
         elst_offset_ms=elst_offset_ms,
         start_diff_ms=start_diff_ms,
         duration=dur,
+        width=width,
+        height=height,
         is_synced=(ok_start and ok_elst),
     )
 
@@ -240,10 +246,10 @@ def download_synced_round(
     raw_path = dest_path.with_suffix(".raw.mp4")
 
     formats = [
-        # Interleaved single-stream formats first (physically immune to split-seek drift)
-        "b[height<=720][protocol*=m3u8]/b[height<=720][ext=mp4]/b[height<=720]",
-        # DASH fallback (never uses --force-keyframes-at-cuts!)
-        "bv*[height<=720]+ba/b[height<=720]",
+        # True 720p HLS streams first (sharp 1280x720 for crisp video + readable HUD OCR)
+        "bv*[height=720][protocol*=m3u8]+ba[protocol*=m3u8]/bv*[height<=720][height>=600][protocol*=m3u8]+ba",
+        # True 720p DASH fallback (NEVER uses --force-keyframes-at-cuts!)
+        "bv*[height<=720][height>=600]+ba/bv*[height<=720]+ba",
     ]
 
     last_err: Optional[Exception] = None
@@ -258,9 +264,10 @@ def download_synced_round(
                 cookies_from_browser=cookies_from_browser,
             )
             raw_audit = audit_av_sync(raw_path)
-            # If the interleaved format succeeded cleanly, normalize & return.
-            # If DASH has a large elst mismatch (>500ms) and we haven't tried
-            # another format, normalize still honors MP4 elst via ffmpeg decode.
+            if raw_audit.height < 600 and idx < len(formats) - 1:
+                raise DownloadSyncError(
+                    f"Format returned low resolution ({raw_audit.width}x{raw_audit.height}); trying 720p fallback."
+                )
             _normalize_synced_local(raw_path, dest_path)
             final_audit = audit_av_sync(dest_path)
             if raw_path.exists():

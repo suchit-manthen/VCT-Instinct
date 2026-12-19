@@ -24,7 +24,10 @@ from django.core.management.base import BaseCommand, CommandError
 from apps.clips.ingest.contact_sheet import refine_pause_with_vlm_sheet
 from apps.clips.ingest.downloader import download_synced_round
 from apps.clips.ingest.exclusions import is_excluded_round, load_exclusion_keys
-from apps.clips.ingest.hud_trimmer import propose_trim_timestamps
+from apps.clips.ingest.hud_trimmer import (
+    propose_trim_from_round_clock,
+    propose_trim_timestamps,
+)
 from apps.clips.ingest.vod_locator import locate_round_in_vod
 from apps.clips.media_split import build_split_assets_for_clip
 from apps.clips.models import Clip
@@ -159,13 +162,29 @@ class Command(BaseCommand):
                     cookies_from_browser=cookies,
                 )
 
-                proposal = propose_trim_timestamps(
-                    source_abs,
-                    year=int(year) if year else None,
-                    enemy_count=int(enemy_count) if enemy_count else None,
-                    outcome=outcome,
-                    target_round=located.target_round,
-                )
+                clutch_start_sec = job.get("clutch_start_sec")
+                end_sec = job.get("end_sec")
+                kill_secs = job.get("kill_secs") or []
+
+                if clutch_start_sec is not None and end_sec is not None:
+                    proposal = propose_trim_from_round_clock(
+                        source_abs,
+                        target_round=located.target_round,
+                        clutch_start_sec=float(clutch_start_sec),
+                        end_sec=float(end_sec),
+                        kill_secs=[float(x) for x in kill_secs],
+                        outcome=outcome,
+                        year=int(year) if year else None,
+                        enemy_count=int(enemy_count) if enemy_count else None,
+                    )
+                else:
+                    proposal = propose_trim_timestamps(
+                        source_abs,
+                        year=int(year) if year else None,
+                        enemy_count=int(enemy_count) if enemy_count else None,
+                        outcome=outcome,
+                        target_round=located.target_round,
+                    )
 
                 vlm_note = ""
                 if use_vlm and proposal.needs_tiebreaker:

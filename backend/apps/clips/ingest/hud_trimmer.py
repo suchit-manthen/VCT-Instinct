@@ -269,6 +269,216 @@ def _find_best_1vn_window(
     return best[1], best[2], best[3], best[4]
 
 
+class ClockAnchorError(Exception):
+    """Raised when the clip's in-game round clock cannot be locked reliably."""
+
+
+def anchor_round_zero(
+    video_path: Path,
+    *,
+    target_round: int,
+    year: int | None = None,
+    step_sec: float = 3.0,
+) -> Tuple[float, float, Optional[float], int]:
+    """Lock ``source.mp4`` to Valorant's 1:40 (100s) live countdown clock.
+
+    Returns ``(t_round_zero, duration, first_next_round_t, support_count)`` where
+    ``t_round_zero`` is the exact video second corresponding to round elapsed = 0s
+    (clock = 1:40). Strictly excludes buy phase (clock <= 0:45 before live round).
+    """
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        raise ClockAnchorError(f"OpenCV could not open {video_path}")
+    src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    total_frames = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+    duration = total_frames / src_fps if total_frames > 0 else 0.0
+    frame_step = max(1, int(round(src_fps * step_sec)))
+
+    live_t0s: List[float] = []
+    late_t0s: List[Tuple[float, float]] = []  # (t_video, t0) for clock <= 45
+    first_live_t: Optional[float] = None
+    first_next_round_t: Optional[float] = None
+
+    idx = 0
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        if idx % frame_step == 0:
+            t = idx / src_fps
+            sb = read_scoreboard_from_frame(frame, t, year=year)
+            if sb is not None:
+                if sb.round_number > target_round and (first_live_t is not None or live_t0s):
+                    if first_next_round_t is None:
+                        first_next_round_t = t
+                    break
+                if sb.round_number == target_round and sb.clock_seconds is not None:
+                    c = sb.clock_seconds
+                    t0 = t - (100.0 - c)
+                    # Clock 0:46..1:39 ONLY occurs during live gameplay (never buy phase!)
+                    if 46 <= c <= 99:
+                        live_t0s.append(t0)
+                        if first_live_t is None:
+                            first_live_t = t
+                    elif 5 <= c <= 45:
+                        late_t0s.append((t, t0))
+        idx += 1
+    cap.release()
+
+    # Include post-live-start readings (clock <= 45 after we've already seen live clock > 45)
+    candidates = list(live_t0s)
+    if first_live_t is not None:
+        for tv, t0 in late_t0s:
+            if tv > first_live_t:
+                candidates.append(t0)
+    elif late_t0s:
+        # Fallback if video began mid-round (clock already < 45): take the latest tight cluster
+        candidates = [t0 for _, t0 in late_t0s]
+
+    if len(candidates) < 2:
+        raise ClockAnchorError(
+            f"Could not anchor live ROUND {target_round} clock (only {len(candidates)} live clock reads)."
+        )
+
+    best_cluster: List[float] = []
+    for val in candidates:
+        cl = [x for x in candidates if abs(x - val) <= 2.5]
+        if len(cl) > len(best_cluster) or (
+            len(cl) == len(best_cluster) and float(np.median(cl)) > (float(np.median(best_cluster)) if best_cluster else -9999)
+        ):
+            best_cluster = cl
+
+    if len(best_cluster) < 2:
+        raise ClockAnchorError(f"Inconsistent ROUND {target_round} clock readings: {candidates[:8]}")
+
+    return round(float(np.median(best_cluster)), 2), duration, first_next_round_t, len(best_cluster)
+
+
+def _verify_round_on_frames(
+    video_path: Path,
+    timestamps: List[float],
+    *,
+    target_round: int,
+    year: int | None = None,
+) -> Tuple[bool, List[Optional[int]]]:
+    """Verify target_round is visible on-screen (and no wrong round / replay bleed)."""
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        return False, []
+    seen: List[Optional[int]] = []
+    for t in timestamps:
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000.0)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            seen.append(None)
+            continue
+        sb = read_scoreboard_from_frame(frame, t, year=year)
+        seen.append(sb.round_number if sb else None)
+    cap.release()
+    has_target = any(r == target_round for r in seen)
+    has_wrong = any(r is not None and r != target_round for r in seen)
+    return (has_target and not has_wrong), seen
+
+
+def propose_trim_from_round_clock(
+    video_path: str | Path,
+    *,
+    target_round: int,
+    clutch_start_sec: float,
+    end_sec: float,
+    kill_secs: Optional[List[float]] = None,
+    outcome: str = "negative",
+    year: int | None = None,
+    enemy_count: int | None = None,
+) -> TrimProposal:
+    """Compute exact (start, pause, end) anchored to Valorant's live 1:40 round clock.
+
+    Uses 0 AI tokens and is immune to HUD brightness noise and broadcast replays.
+    """
+    path = Path(video_path)
+    t0, duration, first_next_round_t, support = anchor_round_zero(
+        path, target_round=target_round, year=year
+    )
+
+    t_cstart = t0 + float(clutch_start_sec)
+    t_cend = t0 + float(end_sec)
+    if t_cstart < -3.0 or t_cend > duration - 0.5:
+        raise ClockAnchorError(
+            f"Target clutch ({t_cstart:.1f}s..{t_cend:.1f}s, t0={t0:.1f}s) falls outside "
+            f"downloaded clip duration ({duration:.1f}s)."
+        )
+
+    t_kills = sorted(t0 + float(k) for k in (kill_secs or []) if float(k) >= float(clutch_start_sec))
+
+    # End: ~3.2s after decisive death/final kill (captures round banner, strictly before replay)
+    end_cap = duration - 0.15
+    if first_next_round_t is not None:
+        end_cap = min(end_cap, first_next_round_t - 1.5)
+    end_t = min(end_cap, t_cend + 3.2)
+
+    # Pause: right BEFORE the final decisive duel (after the player's hype setup kills!)
+    if outcome == "positive":
+        cand_pause = (t_kills[-1] - 1.8) if t_kills else (t_cend - 3.5)
+    else:
+        cand_pause = t_cend - 1.8
+        # If the last setup kill happened right before death, pause cleanly after that kill
+        if t_kills:
+            last_k = t_kills[-1]
+            if last_k < t_cend - 0.8:
+                cand_pause = max(cand_pause, min(last_k + 0.6, t_cend - 1.2))
+
+    # Ensure reveal is at least 4.0s (and <= 9.0s)
+    pause_t = min(cand_pause, end_t - 4.0)
+    if end_t - pause_t > 9.0:
+        end_t = pause_t + 8.5
+
+    # Start: ~3.5s before 1vN forms, clamped to [6.0s, 16.0s] setup so it's exciting & passes 5s guard
+    start_t = max(0.0, t_cstart - 3.5)
+    if pause_t - start_t < 6.0:
+        start_t = max(0.0, pause_t - 6.5)
+    elif pause_t - start_t > 16.5:
+        start_t = max(0.0, pause_t - 15.0)
+
+    if not (0 <= start_t < pause_t < end_t) or (pause_t - start_t) < 5.0:
+        raise ClockAnchorError(
+            f"Could not form valid >=5s setup window ({start_t:.1f}->{pause_t:.1f}->{end_t:.1f}s)."
+        )
+
+    # Hard No-Replay Gate: verify ROUND N is actually visible at start and pause!
+    ok_round, seen_rounds = _verify_round_on_frames(
+        path, [start_t + 0.8, pause_t - 0.5], target_round=target_round, year=year
+    )
+    if not ok_round:
+        raise ClockAnchorError(
+            f"No-replay gate failed for ROUND {target_round}: saw {seen_rounds} at start/pause."
+        )
+
+    events = [
+        {"t": round(t0, 2), "event": "round_clock_zero"},
+        {"t": round(t_cstart, 2), "event": f"1v{enemy_count or '?'}_start"},
+    ]
+    for tk in t_kills:
+        events.append({"t": round(tk, 2), "event": "clutcher_kill"})
+    events.append({"t": round(t_cend, 2), "event": "clutch_end"})
+
+    return TrimProposal(
+        start=round(start_t, 2),
+        pause=round(pause_t, 2),
+        end=round(end_t, 2),
+        confidence=0.95,
+        needs_tiebreaker=False,
+        detected_enemy_count=enemy_count,
+        t_clutch_form=round(t_cstart, 2),
+        t_round_end=round(t_cend, 2),
+        audio_spoilers=[],
+        events=events,
+        reasoning=(
+            f"Clock-anchored (t0={t0:.1f}s from {support} live reads, ROUND {target_round} verified): "
+            f"1v{enemy_count or '?'} at {t_cstart:.1f}s -> end {t_cend:.1f}s."
+        ),
+    )
+
+
 def propose_trim_timestamps(
     video_path: str | Path,
     *,

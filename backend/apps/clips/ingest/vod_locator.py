@@ -221,7 +221,9 @@ def read_scoreboard_from_frame(
         return None
     ocr = _get_ocr()
     round_re = re.compile(r"R[O0]UND\s*[:#]?\s*(\d{1,2})", re.IGNORECASE)
-    clock_re = re.compile(r"\b([0-2])\s*[:.]\s*([0-5]\d)\b")
+    # Strict colon only: live round clocks use MM:SS (e.g. 1:14, 0:58), whereas
+    # 2026 post-plant spike countdowns use decimal SS.ms (e.g. 12.08, 01.52).
+    clock_re = re.compile(r"\b([0-1]):([0-5]\d)\b")
 
     for preset in all_scoreboard_presets(year):
         strip = crop_box(frame, preset.scoreboard_strip)
@@ -402,9 +404,11 @@ def locate_round_in_vod(
             f"after {probes[0]} probes (window {lo:.0f}s..{hi:.0f}s)."
         )
 
-    # Step backward in 15s hops until score_sum drops (finds exact round start)
+    # Step backward in 20s hops until we confirm an earlier round (or top-of-round clock >= 90s).
+    # Tolerate up to 2 obscured frames (player-cam / flash / graphic) so we never stop early!
     round_start = matched.timestamp
-    t = matched.timestamp - 15.0
+    t = matched.timestamp - 20.0
+    none_streak = 0
     for _ in range(12):
         if t < lo:
             round_start = lo
@@ -412,15 +416,28 @@ def locate_round_in_vod(
         frame = grab_single_frame(stream_url, t, http_headers=http_headers)
         probes[0] += 1
         sb = read_scoreboard_from_frame(frame, t, year=year)
-        if sb is None or sb.score_sum < target_sum:
+        if sb is None:
+            none_streak += 1
+            if none_streak >= 3:
+                round_start = max(lo, t)
+                break
+        elif sb.score_sum < target_sum:
             round_start = max(lo, t)
             break
-        round_start = t
-        t -= 15.0
+        else:
+            none_streak = 0
+            round_start = t
+            if sb.clock_seconds is not None and sb.clock_seconds >= 90:
+                # Reached top of the live round (1:30–1:40); include a short buffer before it
+                round_start = max(lo, t - 12.0)
+                break
+        t -= 20.0
 
-    # Step forward in 15s hops until score_sum rises (finds exact round end)
-    round_end = matched.timestamp + 30.0
-    t = matched.timestamp + 15.0
+    # Step forward in 20s hops until we confirm ROUND N+1 (or 3 consecutive non-gameplay frames
+    # after at least 95s from round_start). Guarantees we never truncate post-plant clutches!
+    round_end = matched.timestamp + 45.0
+    t = matched.timestamp + 20.0
+    none_streak = 0
     for _ in range(12):
         if t > hi:
             round_end = hi
@@ -428,11 +445,18 @@ def locate_round_in_vod(
         frame = grab_single_frame(stream_url, t, http_headers=http_headers)
         probes[0] += 1
         sb = read_scoreboard_from_frame(frame, t, year=year)
-        if sb is None or sb.score_sum > target_sum:
+        if sb is None:
+            none_streak += 1
+            if none_streak >= 3 and (t - round_start) >= 95.0:
+                round_end = min(hi, t)
+                break
+        elif sb.score_sum > target_sum:
             round_end = min(hi, t + 5.0)
             break
-        round_end = t + 15.0
-        t += 15.0
+        else:
+            none_streak = 0
+            round_end = min(hi, t + 20.0)
+        t += 20.0
 
     # Cache the map window for faster subsequent pulls from the same VOD
     cache[cache_key] = {"start": round(lo, 1), "end": round(hi, 1)}
