@@ -52,7 +52,7 @@ export function ToastProvider({ children }) {
                 }`}
               />
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-chalk">
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-chalk">
                   {toast.title}
                 </p>
                 {toast.description ? (

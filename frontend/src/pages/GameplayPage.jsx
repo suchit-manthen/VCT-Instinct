@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  Lock,
-  ScanLine,
-  ShieldCheck,
-  Swords,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api, ApiError, getGuestToken } from "../lib/api";
 import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
-import { cn, formatScore } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { usePageTitle } from "../lib/usePageTitle";
 import { DifficultyBadge } from "../components/Badges";
 import { Modal } from "../components/Modal";
@@ -44,32 +36,6 @@ export default function GameplayPage() {
   const [lockError, setLockError] = useState(null);
   const [exitOpen, setExitOpen] = useState(false);
   const [displayScore, setDisplayScore] = useState(0);
-  const [displayCorrect, setDisplayCorrect] = useState(0);
-  const videoPanelRef = useRef(null);
-  const predictionRef = useRef(null);
-  const resultRef = useRef(null);
-
-  useEffect(() => {
-    if (phase === "predicting") {
-      const timer = setTimeout(() => {
-        predictionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
-      return () => clearTimeout(timer);
-    }
-    if (phase === "locked") {
-      const timer = setTimeout(() => {
-        videoPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 80);
-      return () => clearTimeout(timer);
-    }
-    if (phase === "result") {
-      const timer = setTimeout(() => {
-        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 220);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [phase]);
 
   const sessionQuery = useQuery({
     queryKey: ["session", sessionId],
@@ -97,15 +63,12 @@ export default function GameplayPage() {
     }
     setRoundIndex(nextOpen);
     setDisplayScore(session.total_score);
-    setDisplayCorrect(session.correct_predictions);
   }, [session, sessionId, navigate]);
 
-  // The header must not reveal whether the locked call was correct before the
-  // reveal footage finishes. Only update the visible score at the result stage.
+  // Keep header score hidden until the reveal finishes.
   useEffect(() => {
     if (phase === "result" && session) {
       setDisplayScore(session.total_score);
-      setDisplayCorrect(session.correct_predictions);
     }
   }, [phase, session]);
 
@@ -118,7 +81,6 @@ export default function GameplayPage() {
     setNewAchievements([]);
     setLockError(null);
     setCountdown(3);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [roundIndex]);
 
   const lockMutation = useMutation({
@@ -146,7 +108,7 @@ export default function GameplayPage() {
       if (data.new_achievements?.length) {
         data.new_achievements.forEach((achievement) => {
           push({
-            title: `Achievement unlocked · ${achievement.name}`,
+            title: `Achievement unlocked: ${achievement.name}`,
             description: achievement.description,
             tone: "success",
             duration: 6000,
@@ -156,10 +118,20 @@ export default function GameplayPage() {
     },
     onError: (error) => {
       setLockError(
-        error instanceof ApiError ? error.message : "Your prediction could not be locked.",
+        error instanceof ApiError ? error.message : "Could not save your prediction. Try again.",
       );
     },
   });
+
+  const handlePick = useCallback(
+    (answer) => {
+      if (lockMutation.isPending || phase !== "predicting") return;
+      setSelected(answer);
+      setLockError(null);
+      lockMutation.mutate(answer);
+    },
+    [lockMutation, phase],
+  );
 
   useEffect(() => {
     if (phase !== "locked") return undefined;
@@ -180,7 +152,7 @@ export default function GameplayPage() {
     setPhase((current) => (current === "reveal" ? "result" : current));
   }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setPhase("setup");
     setSelected(null);
     setResult(null);
@@ -193,7 +165,7 @@ export default function GameplayPage() {
       return;
     }
     setRoundIndex((index) => index + 1);
-  };
+  }, [isLast, navigate, sessionId]);
 
   if (sessionQuery.isLoading) {
     return (
@@ -201,7 +173,7 @@ export default function GameplayPage() {
         <GameHeader
           mode={{ title: "Loading" }}
           round={1}
-          total={10}
+          total={5}
           score={0}
           answered={0}
           isGuest={!isAuthenticated}
@@ -219,7 +191,7 @@ export default function GameplayPage() {
         <GameHeader
           mode={{ title: "Run unavailable" }}
           round={1}
-          total={10}
+          total={5}
           score={0}
           answered={0}
           isGuest={!isAuthenticated}
@@ -262,9 +234,18 @@ export default function GameplayPage() {
   const totalRounds = session.total_rounds;
   const currentRoundNumber = round.order;
 
+  const statusMeta = {
+    setup: { label: "Watch the setup", tone: "border-line text-chalk" },
+    predicting: { label: "Make your call", tone: "border-signal/50 text-signal" },
+    locked: { label: "Locked — resuming", tone: "border-line text-mute" },
+    reveal: { label: "Outcome playing", tone: "border-choke/50 text-choke" },
+    result: result?.is_correct
+      ? { label: "Called it.", tone: "border-clutch/50 text-clutch" }
+      : { label: "Not this time.", tone: "border-choke/50 text-choke" },
+  }[phase];
+
   return (
-    <div className="relative min-h-screen bg-ink-950">
-      <div className="pointer-events-none fixed inset-0 grid-bg opacity-25" />
+    <div className="min-h-screen bg-ink-950">
       <GameHeader
         mode={mode}
         round={currentRoundNumber}
@@ -276,33 +257,35 @@ export default function GameplayPage() {
         username={user?.username}
       />
 
-      <main className="relative mx-auto w-full max-w-[1180px] px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-mute">
-              <ScanLine className="h-3.5 w-3.5 text-clutch" />
-              Clip {String(currentRoundNumber).padStart(2, "0")} · {clip.context?.map || "VCT POV"}
-              {clip.context?.site ? ` · ${clip.context.site}` : ""}
-            </p>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-mute/60">
-              Watch the setup · the outcome stays hidden until you lock a read
-            </p>
-          </div>
+      <main className="mx-auto w-full max-w-[1040px] px-4 pb-12 pt-5 sm:px-6 sm:pt-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            {clip.context?.agent ? (
-              <span className="chip text-chalk/80">{clip.context.agent}</span>
-            ) : null}
+            <span className="font-mono text-xs font-semibold tabular-nums text-mute">
+              Round {currentRoundNumber} of {totalRounds}
+            </span>
+            {clip.context?.map ? <span className="chip text-chalk">{clip.context.map}</span> : null}
             {clip.context?.players ? (
-              <span className="chip text-choke">{clip.context.players}</span>
+              <span className="chip border-choke/30 text-choke">{clip.context.players}</span>
             ) : null}
+            {clip.context?.agent ? <span className="chip">{clip.context.agent}</span> : null}
             {clip.context?.score ? (
-              <span className="chip">Score {clip.context.score}</span>
+              <span className="chip font-mono tabular-nums">{clip.context.score}</span>
             ) : null}
             <DifficultyBadge difficulty={clip.difficulty} />
           </div>
+
+          <span
+            aria-live="polite"
+            className={cn(
+              "inline-flex items-center rounded-md border bg-ink-900 px-3 py-1 text-xs font-semibold",
+              statusMeta.tone,
+            )}
+          >
+            {statusMeta.label}
+          </span>
         </div>
 
-        <div ref={videoPanelRef} className="game-panel relative aspect-video w-full overflow-hidden">
+        <div className="game-panel relative aspect-video w-full">
           <ClipPlayer
             key={clip.id}
             clip={clip}
@@ -313,157 +296,45 @@ export default function GameplayPage() {
             onOutcomeEnd={handleOutcomeEnd}
           />
 
-          {phase === "locked" ? (
-            <CountdownOverlay mode={mode} selected={result?.selected_answer || selected} count={countdown} />
-          ) : null}
-
-          {phase === "result" ? (
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-4">
-              <span
-                className={cn(
-                  "border bg-black/60 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.18em] backdrop-blur",
-                  result?.is_correct
-                    ? "border-clutch/40 text-clutch"
-                    : "border-choke/40 text-choke",
-                )}
-              >
-                Reveal complete · {result?.is_correct ? "Read confirmed" : "Read denied"}
-              </span>
-            </div>
-          ) : null}
-
           {phase === "predicting" ? (
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-4">
-              <span className="flex items-center gap-2 border border-signal/40 bg-black/65 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-signal backdrop-blur">
-                <Eye className="h-3 w-3" /> Paused for your read
-              </span>
-            </div>
-          ) : null}
-
-          {phase === "reveal" ? (
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-4">
-              <span className="flex items-center gap-2 border border-choke/40 bg-black/65 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-choke backdrop-blur">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-choke" />
-                Outcome playing
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        {phase === "setup" ? (
-          <div className="flex flex-col gap-3 border border-t-0 border-line bg-ink-850/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center border border-clutch/30 text-clutch">
-                <Eye className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-chalk">
-                  Watch the setup
-                </p>
-                <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
-                  Auto-pauses at the prediction marker · {clip.context?.situation || "decisive moment"}
-                </p>
-              </div>
-            </div>
-            <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.13em] text-mute">
-              <Lock className="h-3 w-3 text-signal" /> Prediction window opens automatically
-            </span>
-          </div>
-        ) : null}
-
-        {phase === "predicting" ? (
-          <div ref={predictionRef}>
             <PredictionPanel
               mode={mode}
-              clip={clip}
-              roundNumber={currentRoundNumber}
-              totalRounds={totalRounds}
               selected={selected}
-              onSelect={(value) => {
-                setSelected(value);
-                setLockError(null);
-              }}
-              onLock={() => lockMutation.mutate(selected)}
+              onPick={handlePick}
               isLocking={lockMutation.isPending}
               error={lockError}
               basePoints={session.scoring?.difficulty_points?.[clip.difficulty]}
             />
-          </div>
-        ) : null}
+          ) : null}
 
-        {phase === "locked" ? (
-          <div className="border border-t-0 border-line bg-ink-850 px-5 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Lock className="h-4 w-4 text-signal" />
-                <div>
-                  <p className="font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-chalk">
-                    Prediction locked
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-mute">
-                    The footage will resume automatically. No edits, no re-rolls.
-                  </p>
-                </div>
-              </div>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
-                Resuming in {Math.max(0, countdown)}s
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {phase === "reveal" ? (
-          <div className="flex flex-col gap-2 border border-t-0 border-line bg-ink-850/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center border border-choke/30 text-choke">
-                <Swords className="h-3.5 w-3.5" />
-              </span>
-              <div>
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-chalk">
-                  Outcome playing
-                </p>
-                <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
-                  Watch the footage to the end. The result follows.
-                </p>
-              </div>
-            </div>
-            <span className="font-mono text-[8px] uppercase tracking-[0.13em] text-mute">
-              Outcome in progress · watch to the end
-            </span>
-          </div>
-        ) : null}
+          {phase === "locked" ? (
+            <CountdownOverlay
+              mode={mode}
+              selected={result?.selected_answer || selected}
+              count={countdown}
+            />
+          ) : null}
+        </div>
 
         {phase === "result" ? (
-          <div ref={resultRef}>
-            <ResultPanel
-              mode={mode}
-              clip={clip}
-              reveal={revealData || round.reveal || null}
-              result={result}
-              session={session}
-              newAchievements={newAchievements}
-              onNext={handleNext}
-              isLast={isLast}
-            />
-          </div>
+          <ResultPanel
+            mode={mode}
+            clip={clip}
+            reveal={revealData || round.reveal || null}
+            result={result}
+            session={session}
+            newAchievements={newAchievements}
+            onNext={handleNext}
+            isLast={isLast}
+          />
         ) : null}
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line/50 pt-4">
-          <p className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.13em] text-mute/60">
-            <ShieldCheck className="h-3.5 w-3.5" /> Server-scored · answers hidden until lock
-          </p>
-          <div className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.13em] text-mute/60">
-            <span className="h-1.5 w-1.5 bg-clutch" /> {displayCorrect} correct
-            <span className="ml-2 h-1.5 w-1.5 bg-line" /> {session.answered_count} locked
-          </div>
-        </div>
       </main>
 
       <Modal
         open={exitOpen}
         onClose={() => setExitOpen(false)}
         title="Leave this run?"
-        subtitle="Your current session can be resumed from this browser while the run is active."
+        subtitle="You can resume while this session stays active."
         width="max-w-md"
         footer={
           <>
@@ -478,24 +349,24 @@ export default function GameplayPage() {
                 navigate("/games");
               }}
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Leave run
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Leave run
             </button>
           </>
         }
       >
         <p className="text-sm leading-relaxed text-mute">
-          Leaving does not submit your predictions or award points. Completed sessions alone count
-          toward XP and official rankings.
+          Leaving does not submit your current clip. Only completed runs count toward XP and
+          leaderboards.
         </p>
         {!isAuthenticated ? (
-          <p className="mt-3 border border-signal/20 bg-signal/[0.04] p-3 text-xs leading-relaxed text-signal/90">
-            Guest run: the session token lives in this browser tab. Closing the tab can make an
-            unfinished guest run unrecoverable. Create an account to keep permanent history.
+          <p className="mt-3 rounded-lg border border-signal/30 bg-signal/5 p-3 text-xs leading-relaxed text-signal">
+            Guest run: your session token is stored in this browser tab. Create an account to save
+            your history.
           </p>
         ) : null}
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4">
           <Link to="/leaderboard" className="btn-ghost btn-sm">
-            Leaderboard <ArrowRight className="h-3 w-3" />
+            Leaderboard <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </Modal>

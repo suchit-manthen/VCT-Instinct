@@ -108,14 +108,14 @@ export default function StartGamePage() {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 grid-bg opacity-40" />
+      <div className="pointer-events-none absolute inset-0 opacity-40" />
       <div className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-clutch/[0.05] blur-[110px]" />
       <div className="pointer-events-none absolute -right-20 bottom-0 h-[400px] w-[400px] rounded-full bg-choke/[0.05] blur-[100px]" />
 
       <div className="site-container relative py-8 sm:py-12">
         <Link
           to="/games"
-          className="inline-flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-mute transition-colors hover:text-chalk"
+          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-mute transition-colors hover:text-chalk"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to library
         </Link>
@@ -123,11 +123,11 @@ export default function StartGamePage() {
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
           <div className="animate-fade-up">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="border border-clutch/25 bg-clutch/[0.06] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-clutch">
+              <span className="border border-clutch/25 bg-clutch/[0.06] px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.16em] text-clutch">
                 Run briefing
               </span>
               {challenge ? (
-                <span className="border border-signal/25 bg-signal/[0.06] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-signal">
+                <span className="border border-signal/25 bg-signal/[0.06] px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.16em] text-signal">
                   Challenge run
                 </span>
               ) : null}
@@ -137,7 +137,7 @@ export default function StartGamePage() {
             <h1 className="mt-6 display text-5xl text-chalk sm:text-7xl lg:text-[92px]">
               {game.title}
             </h1>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.22em] text-clutch">
+            <p className="mt-3 font-mono text-xs uppercase tracking-[0.22em] text-clutch">
               {game.question}
             </p>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-mute sm:text-base">
@@ -153,7 +153,7 @@ export default function StartGamePage() {
                 <div key={label} className="rounded-xl border border-line bg-ink-850/70 p-4">
                   <Icon className="h-4 w-4 text-clutch" />
                   <p className="mt-3 font-display text-2xl uppercase text-chalk">{value}</p>
-                  <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-mute">
                     {label}
                   </p>
                 </div>
@@ -185,7 +185,7 @@ export default function StartGamePage() {
                 <div className="absolute inset-0 video-shade" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4">
                   <div>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-clutch">
+                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-clutch">
                       First read
                     </p>
                     <p className="mt-1 font-display text-xl uppercase text-chalk">
@@ -201,10 +201,10 @@ export default function StartGamePage() {
           <aside className="animate-fade-up animate-delay-2">
             <div className="sticky top-24 overflow-hidden rounded-2xl border border-line bg-ink-850/90 shadow-card">
               <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-chalk">
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-chalk">
                   Run config
                 </span>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                   {challenge ? "Challenge" : "Standard"}
                 </span>
               </div>
@@ -212,7 +212,7 @@ export default function StartGamePage() {
               <div className="space-y-4 p-5">
                 {challenge ? (
                   <div className="rounded-xl border border-signal/25 bg-signal/[0.04] p-4">
-                    <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-signal">
+                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal">
                       Featured challenge
                     </p>
                     <p className="mt-1.5 font-display text-xl uppercase text-chalk">{challenge.name}</p>
@@ -222,7 +222,7 @@ export default function StartGamePage() {
 
                 <div className="divide-y divide-line/50 border-y border-line/60">
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Round count
                     </span>
                     <span className="font-display text-lg text-chalk">
@@ -230,7 +230,7 @@ export default function StartGamePage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Base points
                     </span>
                     <span className="font-display text-lg text-chalk">
@@ -238,7 +238,7 @@ export default function StartGamePage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Streak bonuses
                     </span>
                     <span className="font-display text-lg text-chalk">
@@ -246,7 +246,7 @@ export default function StartGamePage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Perfect {rounds} bonus
                     </span>
                     <span className="font-display text-lg text-signal">+{perfectBonus}</span>
@@ -256,7 +256,7 @@ export default function StartGamePage() {
                 <div className="rounded-xl border border-line/70 bg-ink-950/60 p-3.5">
                   <div className="flex items-start gap-2.5">
                     <Lock className="mt-0.5 h-4 w-4 shrink-0 text-choke" />
-                    <p className="text-[11px] leading-relaxed text-mute">
+                    <p className="text-xs leading-relaxed text-mute">
                       Scores are calculated by the server. Correct answers are never sent to the
                       browser before your prediction is locked.
                     </p>
@@ -265,10 +265,10 @@ export default function StartGamePage() {
 
                 {!isAuthenticated ? (
                   <div className="rounded-xl border border-signal/20 bg-signal/[0.04] p-3.5">
-                    <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-signal">
+                    <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-signal">
                       <UserRound className="h-3.5 w-3.5" /> Guest run
                     </p>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-mute">
+                    <p className="mt-1.5 text-xs leading-relaxed text-mute">
                       You can play immediately. Guest scores are not saved to your profile or the
                       official leaderboards.{" "}
                       <Link to="/login" state={{ from: `/play/${slug}` }} className="text-chalk underline decoration-line underline-offset-4 hover:decoration-clutch">
@@ -278,13 +278,13 @@ export default function StartGamePage() {
                     </p>
                   </div>
                 ) : (
-                  <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.13em] text-clutch">
+                  <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.13em] text-clutch">
                     <Check className="h-3.5 w-3.5" /> Signed in as {user?.username} · progress saved
                   </p>
                 )}
 
                 {challengeMissing && !challengesQuery.isLoading ? (
-                  <p className="rounded-lg border border-choke/20 bg-choke/[0.04] p-3 text-[11px] leading-relaxed text-choke">
+                  <p className="rounded-lg border border-choke/20 bg-choke/[0.04] p-3 text-xs leading-relaxed text-choke">
                     The requested challenge is no longer live. This will start a standard run
                     instead.
                   </p>
@@ -311,17 +311,17 @@ export default function StartGamePage() {
                   )}
                 </button>
                 {unavailable ? (
-                  <p className="text-center font-mono text-[9px] uppercase tracking-[0.12em] text-mute">
+                  <p className="text-center font-mono text-xs uppercase tracking-[0.12em] text-mute">
                     This mode needs published clips before it can go live.
                   </p>
                 ) : (
-                  <p className="text-center font-mono text-[9px] uppercase tracking-[0.12em] text-mute/60">
+                  <p className="text-center font-mono text-xs uppercase tracking-[0.12em] text-mute/60">
                     No retakes · {rounds} calls · one score
                   </p>
                 )}
               </div>
               <div className="flex items-center justify-between border-t border-line/60 bg-ink-900/60 px-5 py-3">
-                <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.13em] text-mute">
+                <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.13em] text-mute">
                   <Trophy className="h-3 w-3" /> Official rankings require an account
                 </span>
                 <Link to="/leaderboard" className="text-mute hover:text-chalk" aria-label="Leaderboard">

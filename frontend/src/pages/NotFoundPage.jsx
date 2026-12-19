@@ -6,9 +6,9 @@ export default function NotFoundPage() {
   usePageTitle("Page Not Found");
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 grid-bg opacity-50" />
+      <div className="absolute inset-0 opacity-50" />
       <div className="site-container relative flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-choke">Signal not found</p>
+        <p className="font-mono text-xs uppercase tracking-[0.3em] text-choke">Signal not found</p>
         <p className="mt-4 font-display text-[clamp(100px,20vw,220px)] leading-none text-chalk">
           404
         </p>

@@ -44,7 +44,7 @@ export default function GamesPage() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 grid-bg opacity-60" />
+        <div className="absolute inset-0 opacity-60" />
         <div className="absolute -right-20 top-0 h-80 w-80 rounded-full bg-choke/[0.06] blur-[100px]" />
         <div className="site-container relative py-14 sm:py-20">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
@@ -72,7 +72,7 @@ export default function GamesPage() {
               ].map((stat, index) => (
                 <div key={stat.label} className={cn("px-4 py-3", index > 0 && "border-l border-line/60")}>
                   <p className="font-display text-2xl text-chalk">{stat.value}</p>
-                  <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.13em] text-mute">
+                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.13em] text-mute">
                     {stat.label}
                   </p>
                 </div>
@@ -108,12 +108,12 @@ export default function GamesPage() {
                     <span className="chip">{liveGame.default_rounds} rounds</span>
                     <DifficultyBadge difficulty={liveGame.difficulty} />
                   </div>
-                  <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.22em] text-clutch">
+                  <p className="mt-5 font-mono text-xs uppercase tracking-[0.22em] text-clutch">
                     {liveGame.question}
                   </p>
                   <h2 className="mt-2 display text-4xl text-chalk sm:text-6xl">{liveGame.title}</h2>
                   <p className="mt-4 max-w-xl text-sm leading-relaxed text-mute">{liveGame.description}</p>
-                  <span className="mt-7 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-clutch">
+                  <span className="mt-7 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-clutch">
                     <Play className="h-3.5 w-3.5 fill-current" /> Start a run
                     <ArrowUpRight className="h-4 w-4" />
                   </span>
@@ -122,21 +122,21 @@ export default function GamesPage() {
                   <div className="rounded-xl border border-line/70 bg-ink-950/60 p-4">
                     <Crosshair className="h-4 w-4 text-clutch" />
                     <p className="mt-3 font-display text-2xl text-chalk">{liveGame.default_rounds}</p>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Clips per run
                     </p>
                   </div>
                   <div className="rounded-xl border border-line/70 bg-ink-950/60 p-4">
                     <Trophy className="h-4 w-4 text-signal" />
                     <p className="mt-3 font-display text-2xl text-chalk">+{perfectBonus}</p>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Perfect-run bonus
                     </p>
                   </div>
                   <div className="rounded-xl border border-line/70 bg-ink-950/60 p-4">
                     <Lock className="h-4 w-4 text-choke" />
                     <p className="mt-3 font-display text-2xl text-chalk">3s</p>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Lock countdown
                     </p>
                   </div>
@@ -145,7 +145,7 @@ export default function GamesPage() {
                     <p className="mt-3 font-display text-2xl text-chalk">
                       {formatNumber(homeQuery.data?.stats?.predictions_made || 0)}
                     </p>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       Calls judged
                     </p>
                   </div>
@@ -173,10 +173,10 @@ export default function GamesPage() {
               ].map(({ icon: Icon, title, body }) => (
                 <div key={title} className="rounded-xl border border-line bg-ink-850/60 p-4">
                   <Icon className="h-4 w-4 text-clutch" />
-                  <p className="mt-3 font-mono text-[9px] font-bold uppercase tracking-[0.13em] text-chalk">
+                  <p className="mt-3 font-mono text-xs font-bold uppercase tracking-[0.13em] text-chalk">
                     {title}
                   </p>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-mute">{body}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-mute">{body}</p>
                 </div>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default function GamesPage() {
                     <Flame className="h-5 w-5 text-signal" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-signal">
+                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal">
                       {challenge.is_featured ? "Featured" : "Curated"} · {challenge.rounds} rounds
                     </p>
                     <h3 className="mt-1 truncate font-display text-xl uppercase text-chalk">

@@ -223,20 +223,20 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
             </div>
             <div>
               <label className="label" htmlFor="challenge-start">Starts</label>
-              <input id="challenge-start" type="datetime-local" className="input text-[10px]" value={form.starts_at} onChange={set("starts_at")} />
+              <input id="challenge-start" type="datetime-local" className="input text-xs" value={form.starts_at} onChange={set("starts_at")} />
             </div>
             <div>
               <label className="label" htmlFor="challenge-end">Ends</label>
-              <input id="challenge-end" type="datetime-local" className="input text-[10px]" value={form.ends_at} onChange={set("ends_at")} />
+              <input id="challenge-end" type="datetime-local" className="input text-xs" value={form.ends_at} onChange={set("ends_at")} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2.5 text-[10px] text-mute">
+            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2.5 text-xs text-mute">
               <input type="checkbox" checked={form.is_featured} onChange={set("is_featured")} className="accent-[#ffd84d]" />
               Featured on homepage
             </label>
-            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2.5 text-[10px] text-mute">
+            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2.5 text-xs text-mute">
               <input type="checkbox" checked={form.is_active} onChange={set("is_active")} className="accent-[#37f3a1]" />
               Active / available
             </label>
@@ -252,7 +252,7 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
                 ["insane", "Insane"],
               ].map(([key, label]) => (
                 <div key={key}>
-                  <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.1em] text-mute" htmlFor={`score-${key}`}>{label}</label>
+                  <label className="mb-1 block font-mono text-xs uppercase tracking-[0.1em] text-mute" htmlFor={`score-${key}`}>{label}</label>
                   <input id={`score-${key}`} type="number" min="0" className="input py-1.5 font-mono text-xs" value={form.scoring[key]} onChange={setScore(key)} />
                 </div>
               ))}
@@ -264,7 +264,7 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
                 ["perfect", "Perfect"],
               ].map(([key, label]) => (
                 <div key={key}>
-                  <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.1em] text-mute" htmlFor={`score-${key}`}>{label}</label>
+                  <label className="mb-1 block font-mono text-xs uppercase tracking-[0.1em] text-mute" htmlFor={`score-${key}`}>{label}</label>
                   <input id={`score-${key}`} type="number" min="0" className="input py-1.5 font-mono text-xs" value={form.scoring[key]} onChange={setScore(key)} />
                 </div>
               ))}
@@ -272,10 +272,10 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
           </div>
 
           <div className="border border-line bg-ink-950/40 p-3">
-            <p className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
+            <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute">
               <CalendarClock className="h-3 w-3 text-signal" /> Session behavior
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-mute">
+            <p className="mt-1.5 text-xs leading-relaxed text-mute">
               Starting this challenge snapshots the scoring configuration into each new session.
               Changing these values does not rewrite historical scores.
             </p>
@@ -284,10 +284,10 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.13em] text-chalk">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.13em] text-chalk">
               Selected order ({selectedIds.length})
             </p>
-            <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+            <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
               {form.rounds} will be used
             </span>
           </div>
@@ -297,8 +297,8 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
                 const clip = clipsById.get(id);
                 return (
                   <div key={id} className="flex items-center gap-2 border border-line/50 bg-ink-900/60 px-2 py-1.5">
-                    <span className="w-4 shrink-0 font-mono text-[9px] text-mute">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="min-w-0 flex-1 truncate text-[11px] text-chalk">{clip?.title || id}</span>
+                    <span className="w-4 shrink-0 font-mono text-xs text-mute">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-chalk">{clip?.title || id}</span>
                     {clip ? <DifficultyBadge difficulty={clip.difficulty} /> : null}
                     <button type="button" className="p-1 text-mute hover:text-chalk" onClick={() => move(index, -1)} aria-label="Move up">
                       <ArrowUp className="h-3 w-3" />
@@ -313,11 +313,11 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
                 );
               })
             ) : (
-              <p className="py-6 text-center text-[11px] text-mute">No clips selected yet.</p>
+              <p className="py-6 text-center text-xs text-mute">No clips selected yet.</p>
             )}
           </div>
 
-          <p className="mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.13em] text-chalk">Clip library</p>
+          <p className="mb-2 font-mono text-xs font-bold uppercase tracking-[0.13em] text-chalk">Clip library</p>
           <div className="max-h-[360px] space-y-1.5 overflow-y-auto border border-line bg-ink-950/40 p-2">
             {clips.map((clip) => {
               const selected = selectedIds.includes(clip.id);
@@ -335,8 +335,8 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
                     <Check className="h-3 w-3" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[11px] text-chalk">{clip.title}</span>
-                    <span className="font-mono text-[7px] uppercase tracking-[0.08em] text-mute">
+                    <span className="block truncate text-xs text-chalk">{clip.title}</span>
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
                       {clip.game_mode_title} · {clip.is_published ? "published" : "draft"}
                     </span>
                   </span>
@@ -345,7 +345,7 @@ export function ChallengeFormModal({ open, onClose, challenge, games, clips }) {
               );
             })}
             {!clips.length ? (
-              <p className="flex items-center justify-center gap-2 py-6 text-[11px] text-mute">
+              <p className="flex items-center justify-center gap-2 py-6 text-xs text-mute">
                 <Film className="h-4 w-4" /> Add clips first.
               </p>
             ) : null}

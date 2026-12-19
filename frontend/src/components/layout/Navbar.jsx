@@ -7,9 +7,9 @@ import { Logo } from "../Logo";
 import { cn } from "../../lib/utils";
 
 const links = [
-  { to: "/play/clutch-or-choke", label: "Clutch or Choke?", end: false },
-  { to: "/games", label: "The run", end: false },
-  { to: "/leaderboard", label: "Leaderboard", end: false },
+  { to: "/play/clutch-or-choke", label: "Play" },
+  { to: "/games", label: "Modes" },
+  { to: "/leaderboard", label: "Leaderboard" },
 ];
 
 export function Navbar() {
@@ -34,26 +34,20 @@ export function Navbar() {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line/60 bg-ink-950/85 backdrop-blur-xl">
-      <div className="site-container flex h-[68px] items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 border-b border-line bg-ink-950/92 backdrop-blur-md">
+      <div className="site-container flex min-h-16 items-center justify-between gap-4 py-2">
         <div className="flex items-center gap-8">
           <Logo />
           <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
-            {links.map((link) =>
-              link.anchor ? (
-                <Link key={link.label} to={link.to} className="nav-link">
-                  {link.label}
-                </Link>
-              ) : (
-                <NavLink
-                  key={link.label}
-                  to={link.to}
-                  className={({ isActive }) => cn("nav-link", isActive && "nav-link-active")}
-                >
-                  {link.label}
-                </NavLink>
-              ),
-            )}
+            {links.map((link) => (
+              <NavLink
+                key={link.label}
+                to={link.to}
+                className={({ isActive }) => cn("nav-link", isActive && "nav-link-active")}
+              >
+                {link.label}
+              </NavLink>
+            ))}
           </nav>
         </div>
 
@@ -63,9 +57,9 @@ export function Navbar() {
               {isStaff ? (
                 <Link
                   to="/studio"
-                  className="flex items-center gap-1.5 rounded-lg border border-signal/25 bg-signal/5 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-signal transition-colors hover:bg-signal/10"
+                  className="flex items-center gap-1.5 rounded-lg border border-signal/35 bg-signal/10 px-3 py-1.5 text-xs font-semibold text-signal transition-colors hover:bg-signal/15"
                 >
-                  <Shield className="h-3 w-3" />
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                   Studio
                 </Link>
               ) : null}
@@ -73,7 +67,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
-                  className="flex items-center gap-2 rounded-lg border border-line bg-ink-900 px-2 py-1.5 transition-colors hover:border-white/25 hover:bg-ink-800"
+                  className="flex items-center gap-2 rounded-lg border border-line bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-chalk transition-colors hover:border-white/25 hover:bg-ink-800"
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                 >
@@ -82,39 +76,31 @@ export function Navbar() {
                     src={user?.profile?.avatar_url}
                     size="xs"
                   />
-                  <span className="max-w-[120px] truncate font-mono text-[10px] uppercase tracking-[0.1em] text-chalk">
+                  <span className="max-w-[130px] truncate">
                     {user?.profile?.display_name || user?.username}
                   </span>
-                  <ChevronDown className="h-3 w-3 text-mute" />
+                  <ChevronDown className="h-3.5 w-3.5 text-mute" aria-hidden="true" />
                 </button>
                 {menuOpen ? (
                   <div
-                    className="absolute right-0 top-[calc(100%+8px)] w-52 overflow-hidden rounded-xl border border-line bg-ink-850 p-1.5 shadow-card"
+                    className="absolute right-0 top-[calc(100%+8px)] w-52 overflow-hidden rounded-xl border border-line bg-ink-900 p-1.5 shadow-card"
                     role="menu"
                   >
                     <Link
                       to={`/profile/${user.username}`}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-mute transition-colors hover:bg-white/5 hover:text-chalk"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-mute transition-colors hover:bg-white/5 hover:text-chalk"
                       role="menuitem"
                     >
-                      <User className="h-3.5 w-3.5" />
+                      <User className="h-3.5 w-3.5" aria-hidden="true" />
                       My profile
-                    </Link>
-                    <Link
-                      to="/leaderboard"
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-mute transition-colors hover:bg-white/5 hover:text-chalk"
-                      role="menuitem"
-                    >
-                      <span className="h-3.5 w-3.5 text-center font-mono text-[10px] leading-[14px]">#</span>
-                      Leaderboards
                     </Link>
                     <button
                       type="button"
                       onClick={logout}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-mute transition-colors hover:bg-white/5 hover:text-choke"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-mute transition-colors hover:bg-white/5 hover:text-choke"
                       role="menuitem"
                     >
-                      <LogOut className="h-3.5 w-3.5" />
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                       Sign out
                     </button>
                   </div>
@@ -140,18 +126,18 @@ export function Navbar() {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
         >
-          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {mobileOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-line/60 bg-ink-950 px-5 pb-6 pt-4 lg:hidden">
-          <nav className="flex flex-col gap-1" aria-label="Mobile primary">
+        <div className="border-t border-line bg-ink-950 px-5 pb-6 pt-3 lg:hidden">
+          <nav className="flex flex-col" aria-label="Mobile primary">
             {links.map((link) => (
               <Link
                 key={link.label}
                 to={link.to}
-                className="border-b border-line/40 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-mute transition-colors hover:text-chalk"
+                className="border-b border-line/50 py-3 text-sm font-medium text-mute transition-colors hover:text-chalk"
               >
                 {link.label}
               </Link>
@@ -159,13 +145,13 @@ export function Navbar() {
             {isStaff ? (
               <Link
                 to="/studio"
-                className="border-b border-line/40 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-signal"
+                className="border-b border-line/50 py-3 text-sm font-semibold text-signal"
               >
                 Studio
               </Link>
             ) : null}
           </nav>
-          <div className="mt-5 flex gap-2">
+          <div className="mt-4 flex gap-2">
             {isAuthenticated ? (
               <>
                 <Link to={`/profile/${user.username}`} className="btn-outline flex-1">

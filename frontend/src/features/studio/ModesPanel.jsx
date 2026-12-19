@@ -57,7 +57,7 @@ export function ModesPanel() {
                     <h3 className="font-display text-2xl uppercase text-chalk">{game.title}</h3>
                     <StatusBadge comingSoon={game.is_coming_soon} clipCount={game.clip_count} />
                   </div>
-                  <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
+                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-mute">
                     /{game.slug} · {formatNumber(game.clip_count)} published clips
                   </p>
                 </div>
@@ -89,7 +89,7 @@ export function ModesPanel() {
                     }
                     className="accent-[#37f3a1]"
                   />
-                  <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">Active</span>
+                  <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Active</span>
                   {mutation.isPending && mutation.variables?.game.slug === game.slug ? (
                     <Spinner className="ml-auto h-3 w-3" />
                   ) : null}
@@ -103,13 +103,13 @@ export function ModesPanel() {
                     }
                     className="accent-[#ffd84d]"
                   />
-                  <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">Coming soon</span>
+                  <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Coming soon</span>
                 </label>
               </div>
 
               <div className="mt-3 flex items-center gap-2 border border-line/60 bg-ink-950/40 px-3 py-2">
                 <ShieldCheck className={cn("h-3.5 w-3.5", live ? "text-clutch" : "text-mute")} />
-                <p className="font-mono text-[7px] uppercase leading-relaxed tracking-[0.08em] text-mute">
+                <p className="font-mono text-xs uppercase leading-relaxed tracking-[0.08em] text-mute">
                   {live
                     ? "Playable · sessions can start from this mode"
                     : game.clip_count === 0
@@ -121,10 +121,10 @@ export function ModesPanel() {
               </div>
 
               <div className="mt-3 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-mono text-[7px] uppercase tracking-[0.1em] text-mute/60">
+                <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
                   <Layers className="h-2.5 w-2.5" /> Scoring snapshot per session
                 </span>
-                <span className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute/60">
+                <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
                   {game.scoring_config?.difficulty_points
                     ? `${game.scoring_config.difficulty_points.easy}–${game.scoring_config.difficulty_points.insane} pts`
                     : "Default scoring"}

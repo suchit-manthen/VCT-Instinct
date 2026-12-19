@@ -57,16 +57,16 @@ export default function StudioPage() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 grid-bg opacity-50" />
+        <div className="absolute inset-0 opacity-50" />
         <div className="pointer-events-none absolute right-0 top-0 h-[300px] w-[420px] rounded-full bg-signal/[0.05] blur-[110px]" />
         <div className="site-container relative py-8 sm:py-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 border border-signal/25 bg-signal/[0.06] px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-signal">
+                <span className="inline-flex items-center gap-1.5 border border-signal/25 bg-signal/[0.06] px-2 py-1 font-mono text-xs uppercase tracking-[0.16em] text-signal">
                   <Shield className="h-3 w-3" /> Admin only
                 </span>
-                <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                   <Database className="mr-1 inline h-3 w-3" /> Live data
                 </span>
               </div>
@@ -78,11 +78,11 @@ export default function StudioPage() {
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-mute">Signed in</p>
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Signed in</p>
                 <p className="mt-1 text-sm font-semibold text-chalk">
                   {user?.profile?.display_name || user?.username}
                 </p>
-                <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-signal">Staff access</p>
+                <p className="font-mono text-xs uppercase tracking-[0.1em] text-signal">Staff access</p>
               </div>
               <Avatar name={user?.profile?.display_name || user?.username} src={user?.profile?.avatar_url} size="md" ring />
               <Link to="/" className="btn-ghost btn-sm">
@@ -101,7 +101,7 @@ export default function StudioPage() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 {label}
-                <span className="hidden font-mono text-[7px] uppercase tracking-[0.1em] text-mute/50 sm:inline">
+                <span className="hidden font-mono text-xs uppercase tracking-[0.1em] text-mute/50 sm:inline">
                   {note}
                 </span>
               </button>

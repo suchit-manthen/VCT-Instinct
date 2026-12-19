@@ -9,7 +9,7 @@ import { usePageTitle } from "../lib/usePageTitle";
 function AuthAside({ mode }) {
   return (
     <div className="relative hidden overflow-hidden border-l border-line/60 bg-ink-900/50 lg:block">
-      <div className="absolute inset-0 grid-bg opacity-60" />
+      <div className="absolute inset-0 opacity-60" />
       <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-clutch/[0.08] blur-[100px]" />
       <div className="absolute -left-10 bottom-10 h-72 w-72 rounded-full bg-choke/[0.07] blur-[100px]" />
       <div className="relative flex h-full flex-col justify-between p-10">
@@ -33,13 +33,13 @@ function AuthAside({ mode }) {
             <div key={title} className="flex items-start gap-3 rounded-xl border border-line/60 bg-ink-950/40 p-3.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-clutch" />
               <div>
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-chalk">{title}</p>
-                <p className="mt-0.5 text-[11px] text-mute">{body}</p>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-chalk">{title}</p>
+                <p className="mt-0.5 text-xs text-mute">{body}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute/50">
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute/50">
           Unofficial fan project · Not affiliated with Riot Games
         </p>
       </div>
@@ -139,11 +139,11 @@ export function LoginPage() {
                 Create an account
               </Link>
             </p>
-            <Link to="/play/clutch-or-choke" className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-clutch">
+            <Link to="/play/clutch-or-choke" className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-clutch">
               Play as guest <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
-          <p className="mt-5 font-mono text-[8px] uppercase leading-relaxed tracking-[0.1em] text-mute/50">
+          <p className="mt-5 font-mono text-xs uppercase leading-relaxed tracking-[0.1em] text-mute/50">
             Unofficial fan project · Accounts save permanent progress
           </p>
         </div>
@@ -282,7 +282,7 @@ export function RegisterPage() {
             </button>
           </form>
 
-          <p className="mt-4 flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.1em] text-mute/60">
+          <p className="mt-4 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
             <ShieldCheck className="h-3 w-3" /> Passwords hashed · no correct answers exposed
           </p>
           <div className="mt-5 border-t border-line/60 pt-5">

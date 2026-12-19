@@ -19,11 +19,11 @@ function Kpi({ label, value, sub, icon: Icon, tone = "text-clutch" }) {
   return (
     <div className="border border-line bg-ink-850/70 p-4">
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-mute">{label}</p>
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">{label}</p>
         <Icon className={cn("h-3.5 w-3.5", tone)} />
       </div>
       <p className="mt-3 font-display text-3xl leading-none text-chalk">{value}</p>
-      {sub ? <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.11em] text-mute">{sub}</p> : null}
+      {sub ? <p className="mt-1.5 font-mono text-xs uppercase tracking-[0.11em] text-mute">{sub}</p> : null}
     </div>
   );
 }
@@ -62,10 +62,10 @@ export function AnalyticsPanel() {
       <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="border border-line bg-ink-850/70">
           <div className="flex items-center justify-between border-b border-line/60 px-4 py-3">
-            <span className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">
+            <span className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">
               <Activity className="h-3.5 w-3.5 text-clutch" /> Seven-day engagement
             </span>
-            <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-mute">Predictions / day</span>
+            <span className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Predictions / day</span>
           </div>
           <div className="p-4">
             <div className="flex h-44 items-end gap-2">
@@ -78,10 +78,10 @@ export function AnalyticsPanel() {
                       title={`${day.predictions} predictions`}
                     />
                   </div>
-                  <span className="font-mono text-[7px] uppercase tracking-[0.08em] text-mute">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
                     {new Date(day.date).toLocaleDateString("en-US", { weekday: "short" })}
                   </span>
-                  <span className="font-mono text-[7px] text-mute/50">{day.predictions}</span>
+                  <span className="font-mono text-xs text-mute/50">{day.predictions}</span>
                 </div>
               ))}
             </div>
@@ -90,10 +90,10 @@ export function AnalyticsPanel() {
 
         <div className="border border-line bg-ink-850/70 p-4">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">Community calls</p>
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">Community calls</p>
             <BarChart3 className="h-4 w-4 text-signal" />
           </div>
-          <div className="mt-6 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.1em]">
+          <div className="mt-6 flex items-center justify-between font-mono text-xs uppercase tracking-[0.1em]">
             <span className="text-clutch">Clutch · {split.positive_percent ?? 0}%</span>
             <span className="text-choke">Choke · {split.negative_percent ?? 0}%</span>
           </div>
@@ -103,11 +103,11 @@ export function AnalyticsPanel() {
           </div>
           <div className="mt-6 space-y-3 border-t border-line/60 pt-4">
             <div className="flex justify-between">
-              <span className="font-mono text-[8px] uppercase tracking-[0.11em] text-mute">Clutch calls</span>
+              <span className="font-mono text-xs uppercase tracking-[0.11em] text-mute">Clutch calls</span>
               <span className="font-display text-lg text-chalk">{formatNumber(split.positive ?? 0)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="font-mono text-[8px] uppercase tracking-[0.11em] text-mute">Choke calls</span>
+              <span className="font-mono text-xs uppercase tracking-[0.11em] text-mute">Choke calls</span>
               <span className="font-display text-lg text-chalk">{formatNumber(split.negative ?? 0)}</span>
             </div>
           </div>
@@ -116,7 +116,7 @@ export function AnalyticsPanel() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="border border-line bg-ink-850/70">
-          <div className="border-b border-line/60 px-4 py-3 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">
+          <div className="border-b border-line/60 px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">
             Mode performance
           </div>
           <div className="divide-y divide-line/40">
@@ -124,13 +124,13 @@ export function AnalyticsPanel() {
               <div key={mode.slug} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-chalk">{mode.title}</p>
-                  <p className="mt-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-mute">
+                  <p className="mt-0.5 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                     {mode.sessions} sessions · {mode.clips} clips · {mode.is_coming_soon ? "coming soon" : "live"}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="font-display text-lg text-chalk">{mode.accuracy}%</p>
-                  <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">accuracy</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">accuracy</p>
                 </div>
               </div>
             ))}
@@ -138,7 +138,7 @@ export function AnalyticsPanel() {
         </div>
 
         <div className="border border-line bg-ink-850/70">
-          <div className="border-b border-line/60 px-4 py-3 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">
+          <div className="border-b border-line/60 px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">
             Hardest clips
           </div>
           <div className="divide-y divide-line/40">
@@ -155,7 +155,7 @@ export function AnalyticsPanel() {
                       style={{ width: `${clip.accuracy}%` }}
                     />
                   </div>
-                  <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.1em] text-mute">
+                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                     {clip.mode} · {clip.predictions} predictions
                   </p>
                 </div>
@@ -168,13 +168,13 @@ export function AnalyticsPanel() {
       </div>
 
       <div className="border border-line bg-ink-850/70">
-        <div className="border-b border-line/60 px-4 py-3 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">
+        <div className="border-b border-line/60 px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">
           Recent predictions
         </div>
         <div className="divide-y divide-line/40">
           {data.recent_predictions.map((prediction) => (
             <div key={prediction.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">{prediction.player}</span>
+              <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">{prediction.player}</span>
               <span className="min-w-0 flex-1 truncate text-xs text-chalk">{prediction.clip}</span>
               <span
                 className={cn(
@@ -185,7 +185,7 @@ export function AnalyticsPanel() {
                 {prediction.selected_answer} · {prediction.is_correct ? "hit" : "miss"}
               </span>
               <span className="w-14 text-right font-display text-base text-chalk">+{prediction.points}</span>
-              <span className="hidden font-mono text-[7px] uppercase tracking-[0.08em] text-mute sm:block">
+              <span className="hidden font-mono text-xs uppercase tracking-[0.08em] text-mute sm:block">
                 {formatDateTime(prediction.submitted_at)}
               </span>
             </div>

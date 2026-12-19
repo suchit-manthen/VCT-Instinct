@@ -64,11 +64,11 @@ function Podium({ entries }) {
             to={`/profile/${entry.username}`}
             className={cn(
               "group relative overflow-hidden rounded-xl border bg-ink-850 p-5 text-center shadow-soft transition-all duration-300 ease-smooth hover:-translate-y-1 hover:shadow-card",
-              first ? "border-signal/35 shadow-glow sm:pb-8 sm:pt-7" : "border-line",
+              first ? "border-signal/35  sm:pb-8 sm:pt-7" : "border-line",
             )}
           >
             {first ? <div className="absolute inset-x-0 top-0 h-0.5 bg-signal" /> : null}
-            <div className={cn("absolute inset-0 opacity-50", first ? "dot-bg" : "grid-bg")} />
+            <div className={cn("absolute inset-0 opacity-50", first ? "" : "")} />
             <div className="relative">
               <div className="mb-3 flex items-center justify-center gap-2">
                 {entry.rank === 1 ? (
@@ -81,7 +81,7 @@ function Podium({ entries }) {
                     )}
                   />
                 )}
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">
+                <span className="font-mono text-xs uppercase tracking-[0.16em] text-mute">
                   Rank {String(entry.rank).padStart(2, "0")}
                 </span>
               </div>
@@ -97,11 +97,11 @@ function Podium({ entries }) {
               </p>
               <p className={cn("mt-1 font-display text-3xl tabular-nums", ratingTone(entry.score))}>
                 {formatNumber(entry.score)}
-                <span className="ml-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-mute">
+                <span className="ml-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute">
                   pts
                 </span>
               </p>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em] text-mute">
+              <p className="mt-2 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                 {entry.accuracy}% accuracy · {entry.best_streak} streak
               </p>
             </div>
@@ -133,7 +133,7 @@ export default function LeaderboardPage() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 grid-bg opacity-50" />
+        <div className="absolute inset-0 opacity-50" />
         <div className="pointer-events-none absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-signal/[0.05] blur-[110px]" />
         <div className="site-container relative py-14 sm:py-20">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
@@ -150,7 +150,7 @@ export default function LeaderboardPage() {
             <div className="min-w-[280px] rounded-xl border border-line bg-ink-850/80 p-4 shadow-soft">
               {isAuthenticated ? (
                 <>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mute">
+                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                     Your clip-read standing
                   </p>
                   {currentUser ? (
@@ -160,7 +160,7 @@ export default function LeaderboardPage() {
                         <p className="truncate text-sm font-semibold text-chalk">
                           {currentUser.display_name || currentUser.username}
                         </p>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-mute">
+                        <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
                           {formatNumber(currentUser.score)} {scoreType} · {currentUser.accuracy}%
                           accuracy
                         </p>
@@ -174,14 +174,14 @@ export default function LeaderboardPage() {
                   )}
                   <Link
                     to="/play/clutch-or-choke"
-                    className="mt-3 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-clutch hover:brightness-125"
+                    className="mt-3 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-clutch hover:brightness-125"
                   >
                     Improve your rank <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </>
               ) : (
                 <>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mute">
+                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                     Playing as a guest?
                   </p>
                   <p className="mt-2 max-w-xs text-sm leading-relaxed text-mute">
@@ -213,7 +213,7 @@ export default function LeaderboardPage() {
                 onClick={() => setPeriod(key)}
                 aria-pressed={period === key}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg border px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors",
+                  "flex items-center gap-2 rounded-lg border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.12em] transition-colors",
                   period === key
                     ? "border-clutch/40 bg-clutch/[0.08] text-clutch"
                     : "border-transparent text-mute hover:text-chalk",
@@ -225,7 +225,7 @@ export default function LeaderboardPage() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.12em] text-mute">
+            <span className="mr-1 font-mono text-xs uppercase tracking-[0.12em] text-mute">
               Rank by
             </span>
             {sorts.map((item) => (
@@ -235,7 +235,7 @@ export default function LeaderboardPage() {
                 onClick={() => setSort(item.key)}
                 aria-pressed={sort === item.key}
                 className={cn(
-                  "rounded-lg border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors",
+                  "rounded-lg border px-3 py-1.5 font-mono text-xs uppercase tracking-[0.12em] transition-colors",
                   sort === item.key
                     ? "border-clutch/40 bg-clutch/[0.08] text-clutch"
                     : "border-line text-mute hover:border-white/20 hover:text-chalk",
@@ -273,14 +273,14 @@ export default function LeaderboardPage() {
             <section className="mt-5 overflow-hidden rounded-xl border border-line bg-ink-850/70 shadow-soft">
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line/70 bg-ink-900/75 px-4 py-4 sm:px-5">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">
+                  <p className="font-mono text-xs uppercase tracking-[0.16em] text-mute">
                     The field
                   </p>
                   <h2 className="mt-1 font-display text-2xl uppercase text-chalk">
                     Full standings
                   </h2>
                 </div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-mute">
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">
                   {entries.length} {entries.length === 1 ? "player" : "players"} ·{" "}
                   {periods.find((item) => item.key === period)?.label}
                 </p>
@@ -297,7 +297,7 @@ export default function LeaderboardPage() {
                     <col className="w-[100px]" />
                   </colgroup>
                   <thead className="bg-black/20">
-                    <tr className="font-mono text-[10px] uppercase tracking-[0.14em] text-mute">
+                    <tr className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
                       <th className="px-5 py-3 text-left font-medium">Rank</th>
                       <th className="px-4 py-3 text-left font-medium">Player</th>
                       <th className="px-5 py-3 text-right font-medium">Score</th>
@@ -331,7 +331,7 @@ export default function LeaderboardPage() {
                             <span className="truncate text-sm font-semibold text-chalk">
                               {entry.display_name || entry.username}
                               {entry.is_current_user ? (
-                                <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.1em] text-clutch">
+                                <span className="ml-2 font-mono text-xs uppercase tracking-[0.1em] text-clutch">
                                   You
                                 </span>
                               ) : null}
@@ -345,7 +345,7 @@ export default function LeaderboardPage() {
                           )}
                         >
                           {formatNumber(entry.score)}{" "}
-                          <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-mute">
+                          <span className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
                             {scoreType}
                           </span>
                         </td>
@@ -388,12 +388,12 @@ export default function LeaderboardPage() {
                         <p className="truncate text-sm font-semibold text-chalk">
                           {entry.display_name || entry.username}
                           {entry.is_current_user ? (
-                            <span className="ml-1.5 font-mono text-[9px] uppercase text-clutch">
+                            <span className="ml-1.5 font-mono text-xs uppercase text-clutch">
                               You
                             </span>
                           ) : null}
                         </p>
-                        <p className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-mute">
+                        <p className="truncate font-mono text-xs uppercase tracking-[0.08em] text-mute">
                           {entry.accuracy}% accuracy · {entry.best_streak} streak ·{" "}
                           {entry.games_played} runs
                         </p>
@@ -406,7 +406,7 @@ export default function LeaderboardPage() {
                       )}
                     >
                       {formatNumber(entry.score)}
-                      <span className="ml-1 font-mono text-[9px] uppercase tracking-[0.08em] text-mute">
+                      <span className="ml-1 font-mono text-xs uppercase tracking-[0.08em] text-mute">
                         {scoreType}
                       </span>
                     </p>
@@ -426,17 +426,17 @@ export default function LeaderboardPage() {
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-chalk">
                     {currentUser.display_name || currentUser.username}
-                    <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.1em] text-clutch">
+                    <span className="ml-2 font-mono text-xs uppercase tracking-[0.1em] text-clutch">
                       You
                     </span>
                   </p>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-mute">
+                  <p className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
                     {currentUser.accuracy}% accuracy · {currentUser.best_streak} streak
                   </p>
                 </div>
                 <p className="font-display text-xl text-chalk">
                   {formatNumber(currentUser.score)}{" "}
-                  <span className="font-mono text-[10px] text-mute">{scoreType}</span>
+                  <span className="font-mono text-xs text-mute">{scoreType}</span>
                 </p>
               </div>
             ) : null}
@@ -463,7 +463,7 @@ export default function LeaderboardPage() {
           ].map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-xl border border-line bg-ink-900/40 p-4 shadow-soft sm:p-5">
               <Icon className="h-4 w-4 text-clutch" />
-              <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-chalk">
+              <p className="mt-3 font-mono text-xs font-bold uppercase tracking-[0.12em] text-chalk">
                 {title}
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-mute">{body}</p>

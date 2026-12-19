@@ -302,18 +302,18 @@ export function ClipPlayer({
         <button
           type="button"
           onClick={toggleMute}
-          className="absolute bottom-3 right-3 z-20 flex items-center gap-2 border border-white/15 bg-black/65 px-2.5 py-2 font-mono text-[8px] uppercase tracking-[0.13em] text-white/65 backdrop-blur transition-colors hover:border-white/30 hover:text-chalk sm:bottom-4 sm:right-4"
+          className="absolute right-3 top-3 z-30 flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/75 px-2.5 py-1.5 text-xs font-medium text-chalk backdrop-blur transition-colors hover:border-white/40 sm:right-4 sm:top-4"
           aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
         >
-          {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-          {muted ? "Sound off" : "Sound on"}
+          {muted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
+          {muted ? "Muted" : "Sound"}
         </button>
       ) : null}
 
       {buffering && !error ? (
-        <div className="absolute right-3 top-3 flex items-center gap-2 border border-white/10 bg-black/60 px-2.5 py-1.5 text-white/70 sm:right-4 sm:top-4">
+        <div className="absolute right-3 top-3 flex items-center gap-2 rounded-md border border-white/15 bg-black/70 px-2.5 py-1.5 text-chalk sm:right-4 sm:top-4">
           <Spinner className="h-3.5 w-3.5" />
-          <span className="font-mono text-[8px] uppercase tracking-[0.14em]">Buffering</span>
+          <span className="text-xs font-medium">Buffering</span>
         </div>
       ) : null}
 
@@ -321,16 +321,13 @@ export function ClipPlayer({
         <button
           type="button"
           onClick={() => attemptPlay(activeRef)}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-[2px]"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-[2px]"
         >
-          <span className="flex h-16 w-16 items-center justify-center border border-white/25 bg-black/40 text-chalk">
-            <Play className="ml-1 h-6 w-6 fill-current" />
+          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/60 text-chalk">
+            <Play className="ml-1 h-6 w-6 fill-current" aria-hidden="true" />
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk">
-            {isRevealActive ? "Tap to play the reveal" : "Tap to play the setup"}
-          </span>
-          <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-white/40">
-            Autoplay was blocked by your browser
+          <span className="text-sm font-semibold text-chalk">
+            {isRevealActive ? "Tap to play reveal" : "Tap to play clip"}
           </span>
         </button>
       ) : null}
@@ -386,24 +383,18 @@ export function ClipPlayer({
               >
                 {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
               </button>
-              <span className="ml-1 border border-white/10 px-1.5 py-0.5 font-mono text-[8px] text-white/45">
-                1×
-              </span>
-              <span className="ml-1 font-mono text-[9px] tabular-nums tracking-[0.1em] text-white/50">
+              <span className="ml-2 font-mono text-xs tabular-nums text-white/75">
                 {formatClock(elapsed)} / {formatClock(activeDuration)}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden font-mono text-[8px] uppercase tracking-[0.14em] text-signal/70 sm:inline">
-                {muted ? "Sound off · tap speaker" : "Sound on"}
-              </span>
               <button
                 type="button"
                 onClick={enterFullscreen}
-                className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-chalk"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
                 aria-label="Toggle fullscreen"
               >
-                <Expand className="h-3.5 w-3.5" />
+                <Expand className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

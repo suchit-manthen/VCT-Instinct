@@ -234,7 +234,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                   type="button"
                   onClick={() => setForm((current) => ({ ...current, correct_answer: option.value }))}
                   className={cn(
-                    "border px-3 py-2.5 font-mono text-[9px] font-bold uppercase tracking-[0.13em] transition-colors",
+                    "border px-3 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.13em] transition-colors",
                     form.correct_answer === option.value ? option.tone : "border-line text-mute hover:border-white/20",
                   )}
                 >
@@ -242,7 +242,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 flex items-start gap-1 font-mono text-[8px] uppercase tracking-[0.1em] text-mute/60">
+            <p className="mt-1.5 flex items-start gap-1 font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
               <Info className="mt-0.5 h-2.5 w-2.5 shrink-0" /> Never exposed by the public API before a prediction locks.
             </p>
           </div>
@@ -265,20 +265,20 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                     onChange={set(field.key)}
                     required
                   />
-                  <p className="mt-1 text-center font-mono text-[7px] uppercase tracking-[0.1em] text-mute">
+                  <p className="mt-1 text-center font-mono text-xs uppercase tracking-[0.1em] text-mute">
                     {field.label}
                   </p>
                 </div>
               ))}
             </div>
             <div className="mt-2 flex items-center justify-between border border-line/60 bg-ink-950/40 px-3 py-2">
-              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+              <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
                 Setup {(Number(form.prediction_timestamp) - Number(form.start_timestamp)).toFixed(1)}s
               </span>
-              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-signal">
+              <span className="font-mono text-xs uppercase tracking-[0.1em] text-signal">
                 Reveal {(Number(form.end_timestamp) - Number(form.prediction_timestamp)).toFixed(1)}s
               </span>
-              <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+              <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
                 Total {Math.max(0, duration).toFixed(1)}s
               </span>
             </div>
@@ -294,9 +294,9 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                 type="file"
                 accept="video/mp4,video/webm"
                 onChange={(event) => setVideoFile(event.target.files?.[0] || null)}
-                className="block w-full cursor-pointer border border-line bg-ink-950/60 px-2 py-2 text-[10px] text-mute file:mr-2 file:border-0 file:bg-ink-800 file:px-2 file:py-1 file:font-mono file:text-[8px] file:uppercase file:text-chalk"
+                className="block w-full cursor-pointer border border-line bg-ink-950/60 px-2 py-2 text-xs text-mute file:mr-2 file:border-0 file:bg-ink-800 file:px-2 file:py-1 file:font-mono file:text-xs file:uppercase file:text-chalk"
               />
-              <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.1em] text-mute">MP4 or WebM · max 200 MB</p>
+              <p className="mt-1 font-mono text-xs uppercase tracking-[0.1em] text-mute">MP4 or WebM · max 200 MB</p>
             </div>
             <div>
               <label className="label" htmlFor="clip-poster">
@@ -307,14 +307,14 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                 type="file"
                 accept="image/*"
                 onChange={(event) => setPosterFile(event.target.files?.[0] || null)}
-                className="block w-full cursor-pointer border border-line bg-ink-950/60 px-2 py-2 text-[10px] text-mute file:mr-2 file:border-0 file:bg-ink-800 file:px-2 file:py-1 file:font-mono file:text-[8px] file:uppercase file:text-chalk"
+                className="block w-full cursor-pointer border border-line bg-ink-950/60 px-2 py-2 text-xs text-mute file:mr-2 file:border-0 file:bg-ink-800 file:px-2 file:py-1 file:font-mono file:text-xs file:uppercase file:text-chalk"
               />
-              <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.1em] text-mute">Must show setup only, never the outcome.</p>
+              <p className="mt-1 font-mono text-xs uppercase tracking-[0.1em] text-mute">Must show setup only, never the outcome.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2 text-[10px] text-mute">
+            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2 text-xs text-mute">
               <input
                 type="checkbox"
                 checked={form.is_published}
@@ -323,7 +323,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
               />
               Published
             </label>
-            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2 text-[10px] text-mute">
+            <label className="flex cursor-pointer items-center gap-2 border border-line px-3 py-2 text-xs text-mute">
               <input
                 type="checkbox"
                 checked={form.is_featured}
@@ -338,10 +338,10 @@ export function ClipFormModal({ open, onClose, clip, games }) {
         <div className="space-y-4">
           <div className="border border-line bg-ink-950/60">
             <div className="flex items-center justify-between border-b border-line/60 px-3 py-2">
-              <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
+              <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute">
                 <Eye className="h-3 w-3" /> Preview
               </span>
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-signal">
+              <span className="font-mono text-xs uppercase tracking-[0.12em] text-signal">
                 Admin view
               </span>
             </div>
@@ -360,12 +360,12 @@ export function ClipFormModal({ open, onClose, clip, games }) {
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-mute">
                   <FileVideo className="h-6 w-6" />
-                  <p className="font-mono text-[8px] uppercase tracking-[0.12em]">No video selected</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.12em]">No video selected</p>
                 </div>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 bg-ink-900/60 px-2 py-2">
-              <span className="mr-auto font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
+              <span className="mr-auto font-mono text-xs uppercase tracking-[0.12em] text-mute">
                 Preview {previewTime.toFixed(2)}s · scrub, then place the question pause
               </span>
               <button
@@ -376,7 +376,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                     start_timestamp: Number(previewTime.toFixed(2)),
                   }))
                 }
-                className="border border-line px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.08em] text-mute hover:border-white/25 hover:text-chalk"
+                className="border border-line px-1.5 py-1 font-mono text-xs uppercase tracking-[0.08em] text-mute hover:border-white/25 hover:text-chalk"
               >
                 Set start
               </button>
@@ -388,7 +388,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                     prediction_timestamp: Number(previewTime.toFixed(2)),
                   }))
                 }
-                className="border border-signal/35 bg-signal/[0.06] px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.08em] text-signal hover:bg-signal/[0.12]"
+                className="border border-signal/35 bg-signal/[0.06] px-1.5 py-1 font-mono text-xs uppercase tracking-[0.08em] text-signal hover:bg-signal/[0.12]"
               >
                 Set pause
               </button>
@@ -400,35 +400,35 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                     end_timestamp: Number(previewTime.toFixed(2)),
                   }))
                 }
-                className="border border-line px-1.5 py-1 font-mono text-[7px] uppercase tracking-[0.08em] text-mute hover:border-white/25 hover:text-chalk"
+                className="border border-line px-1.5 py-1 font-mono text-xs uppercase tracking-[0.08em] text-mute hover:border-white/25 hover:text-chalk"
               >
                 Set end
               </button>
             </div>
             <div className="grid grid-cols-3 divide-x divide-line/50 border-t border-line/60">
               <div className="p-2 text-center">
-                <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">Start</p>
-                <p className="font-mono text-[10px] text-chalk">{Number(form.start_timestamp).toFixed(1)}s</p>
+                <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Start</p>
+                <p className="font-mono text-xs text-chalk">{Number(form.start_timestamp).toFixed(1)}s</p>
               </div>
               <div className="p-2 text-center">
-                <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-signal">Pause</p>
-                <p className="font-mono text-[10px] text-signal">{Number(form.prediction_timestamp).toFixed(1)}s</p>
+                <p className="font-mono text-xs uppercase tracking-[0.1em] text-signal">Pause</p>
+                <p className="font-mono text-xs text-signal">{Number(form.prediction_timestamp).toFixed(1)}s</p>
               </div>
               <div className="p-2 text-center">
-                <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">End</p>
-                <p className="font-mono text-[10px] text-chalk">{Number(form.end_timestamp).toFixed(1)}s</p>
+                <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">End</p>
+                <p className="font-mono text-xs text-chalk">{Number(form.end_timestamp).toFixed(1)}s</p>
               </div>
             </div>
           </div>
 
           <div className="border border-line bg-ink-950/40 p-3">
-            <p className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
+            <p className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute">
               <Sparkles className="h-3 w-3 text-signal" /> Correct outcome (admin only)
             </p>
             <p className={cn("mt-2 font-display text-3xl uppercase", form.correct_answer === "positive" ? "text-clutch" : "text-choke")}>
               {form.correct_answer === "positive" ? positiveLabel : negativeLabel}
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-mute">
+            <p className="mt-1 text-xs leading-relaxed text-mute">
               The clip is paused at <span className="text-chalk">{Number(form.prediction_timestamp).toFixed(1)}s</span>.
               Outcome footage begins after the prediction lock and countdown.
             </p>
@@ -446,7 +446,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
                 ["players", "Players"],
               ].map(([key, label]) => (
                 <div key={key}>
-                  <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.1em] text-mute" htmlFor={`context-${key}`}>
+                  <label className="mb-1 block font-mono text-xs uppercase tracking-[0.1em] text-mute" htmlFor={`context-${key}`}>
                     {label}
                   </label>
                   <input
@@ -460,7 +460,7 @@ export function ClipFormModal({ open, onClose, clip, games }) {
               ))}
             </div>
             <div>
-              <label className="mb-1 block font-mono text-[7px] uppercase tracking-[0.1em] text-mute" htmlFor="context-situation">
+              <label className="mb-1 block font-mono text-xs uppercase tracking-[0.1em] text-mute" htmlFor="context-situation">
                 Situation
               </label>
               <input

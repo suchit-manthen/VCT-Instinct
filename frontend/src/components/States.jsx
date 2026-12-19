@@ -19,7 +19,7 @@ export function LoadingState({ label = "Loading", className, full = false }) {
         <span className="absolute inset-0 animate-ping rounded-full border border-clutch/20" />
         <Spinner className="h-5 w-5 text-clutch" />
       </div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-mute">{label}</p>
+      <p className="font-mono text-xs uppercase tracking-[0.22em] text-mute">{label}</p>
     </div>
   );
 }

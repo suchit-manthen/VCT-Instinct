@@ -233,7 +233,7 @@ export function ClipsPanel() {
                     <Film className="h-4 w-4 text-mute" />
                   </div>
                 )}
-                <span className="absolute left-1 top-1 bg-black/65 px-1 py-0.5 font-mono text-[6px] uppercase text-white/60">
+                <span className="absolute left-1 top-1 bg-black/65 px-1 py-0.5 font-mono text-xs uppercase text-white/60">
                   {clip.difficulty}
                 </span>
               </div>
@@ -243,7 +243,7 @@ export function ClipsPanel() {
                   <p className="truncate text-sm font-semibold text-chalk">{clip.title}</p>
                   {clip.is_featured ? <span className="chip border-signal/25 text-signal">Featured</span> : null}
                 </div>
-                <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+                <p className="mt-0.5 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                   {clip.game_mode_title} · {clip.context?.map || "No map"} · {clip.context?.players || "—"} · added {formatDate(clip.created_at)}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -256,7 +256,7 @@ export function ClipsPanel() {
                   >
                     Admin outcome · {clip.correct_answer}
                   </span>
-                  <span className="font-mono text-[7px] uppercase tracking-[0.08em] text-mute/60">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-mute/60">
                     {clip.start_timestamp}s / {clip.prediction_timestamp}s / {clip.end_timestamp}s
                   </span>
                   <span
@@ -286,7 +286,7 @@ export function ClipsPanel() {
                   onClick={() => publishMutation.mutate(clip)}
                   disabled={publishMutation.isPending}
                   className={cn(
-                    "btn-sm border font-mono text-[8px] uppercase tracking-[0.1em]",
+                    "btn-sm border font-mono text-xs uppercase tracking-[0.1em]",
                     clip.is_published
                       ? "border-clutch/30 bg-clutch/[0.06] text-clutch"
                       : "border-line text-mute hover:border-white/20",
@@ -357,15 +357,15 @@ export function ClipsPanel() {
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="border border-line bg-ink-950/40 p-3">
-                <p className="font-mono text-[7px] uppercase tracking-[0.12em] text-mute">Setup window</p>
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Setup window</p>
                 <p className="mt-1 font-display text-xl text-chalk">{previewClip.start_timestamp}s → {previewClip.prediction_timestamp}s</p>
               </div>
               <div className="border border-line bg-ink-950/40 p-3">
-                <p className="font-mono text-[7px] uppercase tracking-[0.12em] text-mute">Reveal window</p>
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Reveal window</p>
                 <p className="mt-1 font-display text-xl text-chalk">{previewClip.prediction_timestamp}s → {previewClip.end_timestamp}s</p>
               </div>
               <div className="border border-line bg-ink-950/40 p-3">
-                <p className="font-mono text-[7px] uppercase tracking-[0.12em] text-mute">Correct answer</p>
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Correct answer</p>
                 <p className={cn("mt-1 font-display text-xl uppercase", previewClip.correct_answer === "positive" ? "text-clutch" : "text-choke")}>
                   {previewClip.correct_answer}
                 </p>

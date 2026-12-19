@@ -62,17 +62,17 @@ function AchievementCard({ achievement }) {
           <Icon className="h-4 w-4" />
         </span>
         {achievement.unlocked ? (
-          <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-signal">Unlocked</span>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-signal">Unlocked</span>
         ) : (
-          <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-mute">Locked</span>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-mute">Locked</span>
         )}
       </div>
-      <p className="mt-4 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-chalk">
+      <p className="mt-4 font-mono text-xs font-bold uppercase tracking-[0.1em] text-chalk">
         {achievement.name}
       </p>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-mute">{achievement.description}</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-mute">{achievement.description}</p>
       {achievement.unlocked_at ? (
-        <p className="mt-2 font-mono text-[7px] uppercase tracking-[0.1em] text-mute/60">
+        <p className="mt-2 font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
           {formatDate(achievement.unlocked_at, { year: "numeric" })}
         </p>
       ) : null}
@@ -160,7 +160,7 @@ function EditProfileModal({ open, onClose, profile }) {
             onChange={(event) => setBio(event.target.value)}
             placeholder="One line about your read."
           />
-          <p className="mt-1 text-right font-mono text-[8px] text-mute">{bio.length}/180</p>
+          <p className="mt-1 text-right font-mono text-xs text-mute">{bio.length}/180</p>
         </div>
         <div>
           <label className="label" htmlFor="avatar">
@@ -171,10 +171,10 @@ function EditProfileModal({ open, onClose, profile }) {
             ref={fileRef}
             type="file"
             accept="image/*"
-            className="block w-full cursor-pointer border border-line bg-ink-950/60 px-3 py-2 text-xs text-mute file:mr-3 file:border-0 file:bg-ink-800 file:px-3 file:py-1.5 file:font-mono file:text-[9px] file:uppercase file:tracking-[0.1em] file:text-chalk"
+            className="block w-full cursor-pointer border border-line bg-ink-950/60 px-3 py-2 text-xs text-mute file:mr-3 file:border-0 file:bg-ink-800 file:px-3 file:py-1.5 file:font-mono file:text-xs file:uppercase file:tracking-[0.1em] file:text-chalk"
             onChange={(event) => setAvatar(event.target.files?.[0] || null)}
           />
-          <p className="mt-1 font-mono text-[8px] text-mute">JPG, PNG, or WebP · max 4 MB</p>
+          <p className="mt-1 font-mono text-xs text-mute">JPG, PNG, or WebP · max 4 MB</p>
         </div>
       </div>
     </Modal>
@@ -235,7 +235,7 @@ export default function ProfilePage() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 grid-bg opacity-50" />
+        <div className="absolute inset-0 opacity-50" />
         <div className="pointer-events-none absolute left-1/3 top-0 h-[420px] w-[420px] rounded-full bg-clutch/[0.06] blur-[110px]" />
         <div className="site-container relative py-10 sm:py-16">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -247,13 +247,13 @@ export default function ProfilePage() {
                   size="2xl"
                   ring
                 />
-                <span className="absolute -bottom-2 right-0 rounded-md border border-line bg-ink-900 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.12em] text-signal">
+                <span className="absolute -bottom-2 right-0 rounded-md border border-line bg-ink-900 px-2 py-1 font-mono text-xs uppercase tracking-[0.12em] text-signal">
                   #{profile.rank}
                 </span>
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-mute">@{profile.username}</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.16em] text-mute">@{profile.username}</p>
                   {isSelf ? (
                     <span className="chip border-clutch/25 text-clutch">Your profile</span>
                   ) : null}
@@ -265,7 +265,7 @@ export default function ProfilePage() {
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-mute">
                   {profile.bio || "No bio. Just reads."}
                 </p>
-                <p className="mt-3 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute/60">
+                <p className="mt-3 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute/60">
                   <CalendarDays className="h-3 w-3" /> Joined {formatDate(profile.joined_at, { year: "numeric" })}
                 </p>
               </div>
@@ -306,7 +306,7 @@ export default function ProfilePage() {
               >
                 <Icon className={cn("h-3.5 w-3.5", accent)} />
                 <p className="mt-2 font-display text-2xl text-chalk sm:text-3xl">{value}</p>
-                <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.12em] text-mute">{label}</p>
+                <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-mute">{label}</p>
               </div>
             ))}
           </div>
@@ -321,7 +321,7 @@ export default function ProfilePage() {
                 <p className="eyebrow">Trophy case</p>
                 <h2 className="mt-2 display text-3xl text-chalk">Achievements</h2>
               </div>
-              <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-mute">
+              <span className="font-mono text-xs uppercase tracking-[0.13em] text-mute">
                 {unlocked.length}/{achievements.length} unlocked
               </span>
             </div>
@@ -336,7 +336,7 @@ export default function ProfilePage() {
                 <p className="eyebrow">Match history</p>
                 <h2 className="mt-2 display text-3xl text-chalk">Recent activity</h2>
               </div>
-              <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-mute">Last 5 runs</span>
+              <span className="font-mono text-xs uppercase tracking-[0.13em] text-mute">Last 5 runs</span>
             </div>
             {recent.length ? (
               <div className="divide-y divide-line/50 overflow-hidden rounded-xl border border-line bg-ink-850/60 shadow-soft">
@@ -348,29 +348,29 @@ export default function ProfilePage() {
                           <Crosshair className="h-4 w-4" />
                         </span>
                         <div>
-                          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-chalk">
+                          <p className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-chalk">
                             {session.mode?.title || "Run"}
                           </p>
-                          <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+                          <p className="mt-0.5 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                             {formatDateTime(session.completed_at)} · {session.answered_count}/{session.total_rounds} rounds
                           </p>
                         </div>
                       </div>
                       <div className="flex flex-1 flex-wrap items-center justify-between gap-4 sm:justify-end sm:gap-8">
                         <div className="text-right">
-                          <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">Accuracy</p>
+                          <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Accuracy</p>
                           <p className="mt-0.5 font-display text-lg text-chalk">{session.accuracy}%</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">Streak</p>
+                          <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Streak</p>
                           <p className="mt-0.5 font-display text-lg text-chalk">{session.best_streak}</p>
                         </div>
                         <div className="min-w-[70px] text-right">
-                          <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-mute">Score</p>
+                          <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Score</p>
                           <p className="mt-0.5 font-display text-xl text-clutch">{formatNumber(session.total_score)}</p>
                         </div>
                         {isSelf ? (
-                          <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">View →</span>
+                          <span className="font-mono text-xs uppercase tracking-[0.1em] text-mute">View →</span>
                         ) : null}
                       </div>
                     </div>
@@ -406,14 +406,14 @@ export default function ProfilePage() {
                 <Trophy className="h-4 w-4 text-signal" />
               </div>
               <p className="mt-4 font-display text-5xl text-chalk">{formatNumber(profile.best_score)}</p>
-              <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">Best single-run score</p>
+              <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-mute">Best single-run score</p>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-4">
                 <div>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.11em] text-mute">Best streak</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.11em] text-mute">Best streak</p>
                   <p className="mt-1 font-display text-2xl text-chalk">{profile.best_streak}</p>
                 </div>
                 <div>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.11em] text-mute">Accuracy</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.11em] text-mute">Accuracy</p>
                   <p className="mt-1 font-display text-2xl text-chalk">{profile.accuracy}%</p>
                 </div>
               </div>
@@ -430,12 +430,12 @@ export default function ProfilePage() {
                     <div key={entry.mode_slug}>
                       <div className="flex items-center justify-between gap-3">
                         <p className="truncate text-xs font-semibold text-chalk">{entry.mode_title}</p>
-                        <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+                        <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
                           {entry.games_played} runs
                         </p>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between">
-                        <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+                        <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
                           {entry.accuracy}% accuracy · {entry.best_streak} streak
                         </p>
                         <p className="font-display text-base text-clutch">{formatNumber(entry.best_score)}</p>
@@ -455,11 +455,11 @@ export default function ProfilePage() {
                 <Avatar name={profile.display_name || profile.username} src={profile.avatar_url} size="lg" />
                 <div>
                   <p className="font-display text-xl uppercase text-chalk">{profile.display_name || profile.username}</p>
-                  <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-mute">Rank #{profile.rank} · {currentTier}</p>
+                  <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">Rank #{profile.rank} · {currentTier}</p>
                 </div>
               </div>
               <div className="mt-4 border-t border-line/60 pt-4">
-                <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-mute/60">
+                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute/60">
                   Joined {formatDate(profile.joined_at, { year: "numeric" })}
                 </p>
               </div>
@@ -467,7 +467,7 @@ export default function ProfilePage() {
 
             {isSelf ? (
               <div className="rounded-xl border border-clutch/25 bg-clutch/[0.035] p-5">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-clutch">Keep climbing</p>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-clutch">Keep climbing</p>
                 <p className="mt-2 text-xs leading-relaxed text-mute">
                   Your completed runs feed XP, achievements, and official leaderboards. Streaks reset
                   on any miss — protect the run.
@@ -478,7 +478,7 @@ export default function ProfilePage() {
               </div>
             ) : (
               <div className="rounded-xl border border-line bg-ink-900/40 p-5">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-chalk">Challenge them</p>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-chalk">Challenge them</p>
                 <p className="mt-2 text-xs leading-relaxed text-mute">
                   Beat {profile.display_name || profile.username} on the board. Post a better run.
                 </p>

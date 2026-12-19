@@ -135,7 +135,7 @@ export function ChallengesPanel() {
                     </span>
                   </div>
                   <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-mute">{challenge.description}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[8px] uppercase tracking-[0.1em] text-mute">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.1em] text-mute">
                     <span className="text-chalk">{challenge.game_mode_title}</span>
                     <span>{challenge.rounds} rounds</span>
                     <span>{challenge.clip_count} clips</span>
@@ -167,7 +167,7 @@ export function ChallengesPanel() {
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line/50 pt-3">
                 {challenge.clips?.slice(0, 8).map((clip) => (
-                  <span key={clip.id} className="chip text-[8px]">
+                  <span key={clip.id} className="chip text-xs">
                     {String(clip.order).padStart(2, "0")} · {clip.title.length > 34 ? `${clip.title.slice(0, 34)}…` : clip.title}
                   </span>
                 ))}
@@ -220,7 +220,7 @@ export function ChallengesPanel() {
           <span className="font-semibold text-chalk">{deleteTarget?.name}</span> will disappear from
           the library. Existing sessions that reference it remain accessible.
         </p>
-        <p className="mt-2 flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.1em] text-mute/60">
+        <p className="mt-2 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.1em] text-mute/60">
           <Flame className="h-3 w-3 text-signal" /> Consider deactivating instead to preserve the archive.
         </p>
       </Modal>
