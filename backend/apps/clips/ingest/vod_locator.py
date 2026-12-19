@@ -256,6 +256,14 @@ def _probe_with_recovery(
     return None
 
 
+def _url_start_hint(vod_url: str) -> Optional[float]:
+    """Extract YouTube &t=1234s (map-start hint commonly present on VLR links)."""
+    m = re.search(r"[?&]t=(\d+)s?", str(vod_url or ""))
+    if m:
+        return float(m.group(1))
+    return None
+
+
 def locate_round_in_vod(
     vod_url: str,
     *,
@@ -293,7 +301,15 @@ def locate_round_in_vod(
         hi = min(duration, float(cache[cache_key]["end"]))
     else:
         ch_win = _chapter_window_for_map(meta["chapters"], map_name, duration)
-        lo, hi = ch_win if ch_win else (0.0, duration)
+        if ch_win:
+            lo, hi = ch_win
+        else:
+            t_hint = _url_start_hint(vod_url)
+            if t_hint is not None and t_hint < duration - 120:
+                # Start at the map-start timestamp and cap to ~75 min (one Valorant map)
+                lo, hi = t_hint, min(duration, t_hint + 4500.0)
+            else:
+                lo, hi = 0.0, duration
 
     probes = [0]
     matched: Optional[ScoreboardRead] = None
