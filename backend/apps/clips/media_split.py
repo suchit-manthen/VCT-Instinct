@@ -84,7 +84,6 @@ def _encode_segment(
     start: float,
     duration: float,
     has_audio: bool,
-    audio_fade_out: float = 0.0,
     audio_offset_ms: int = 0,
 ) -> None:
     if duration <= 0.05:
@@ -99,8 +98,6 @@ def _encode_segment(
 
     offset_sec = (audio_offset_ms or 0) / 1000.0
     if has_audio and abs(offset_sec) >= 0.005:
-        # Separate video/audio inputs with audio shifted by -itsoffset
-        # Positive offset_sec delays audio; negative advances audio.
         a_pre_seek = max(0.0, start - offset_sec - 3.0)
         a_fine_seek = max(0.0, (start - offset_sec) - a_pre_seek)
         cmd = [
@@ -134,18 +131,8 @@ def _encode_segment(
             "yuv420p",
             "-movflags",
             "+faststart",
-        ]
-        af_parts = [
-            f"atrim=start={a_fine_seek:.3f}:duration={duration:.3f}",
-            "asetpts=PTS-STARTPTS",
-            "aresample=async=1:first_pts=0",
-        ]
-        if audio_fade_out > 0 and duration > audio_fade_out + 0.25:
-            fade_start = max(0.0, duration - audio_fade_out)
-            af_parts.append(f"afade=t=out:st={fade_start:.3f}:d={audio_fade_out:.3f}")
-        cmd += [
             "-af",
-            ",".join(af_parts),
+            f"atrim=start={a_fine_seek:.3f}:duration={duration:.3f},asetpts=PTS-STARTPTS,aresample=async=1:first_pts=0",
             "-c:a",
             "aac",
             "-b:a",
@@ -185,15 +172,11 @@ def _encode_segment(
             "+faststart",
         ]
         if has_audio:
-            af_parts = ["aresample=async=1:first_pts=0"]
-            if audio_fade_out > 0 and duration > audio_fade_out + 0.25:
-                fade_start = max(0.0, duration - audio_fade_out)
-                af_parts.append(f"afade=t=out:st={fade_start:.3f}:d={audio_fade_out:.3f}")
             cmd += [
                 "-map",
                 "0:a:0?",
                 "-af",
-                ",".join(af_parts),
+                "aresample=async=1:first_pts=0",
                 "-c:a",
                 "aac",
                 "-b:a",
@@ -259,7 +242,6 @@ def build_split_assets_for_clip(
     clip: Clip,
     *,
     force: bool = False,
-    setup_audio_fade: float = 0.35,
 ) -> dict:
     """Split ``clip.video_asset`` into opaque setup/reveal/poster files.
 
@@ -323,7 +305,6 @@ def build_split_assets_for_clip(
             start=start,
             duration=setup_dur,
             has_audio=has_audio,
-            audio_fade_out=setup_audio_fade,
             audio_offset_ms=audio_offset_ms,
         )
         _encode_segment(
@@ -332,7 +313,6 @@ def build_split_assets_for_clip(
             start=prediction,
             duration=reveal_dur,
             has_audio=has_audio,
-            audio_fade_out=0.0,
             audio_offset_ms=audio_offset_ms,
         )
         _extract_poster(setup_abs, poster_abs, setup_dur)

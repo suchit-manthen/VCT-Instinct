@@ -10,6 +10,11 @@ function formatClock(seconds) {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
+// Fixed visual anchor for the prediction pause mark on the unified timeline.
+// Keeping this constant pre-lock prevents reveal length from hinting at the outcome,
+// while letting the progress bar glide smoothly from 0% -> PAUSE_MARK_PCT -> 100%.
+const PAUSE_MARK_PCT = 60;
+
 export function ClipPlayer({
   clip,
   reveal = null,
@@ -37,22 +42,22 @@ export function ClipPlayer({
 
   const isRevealActive = phase === "reveal" || phase === "result";
   const activeRef = isRevealActive ? revealRef : setupRef;
-  const activeDuration = isRevealActive
-    ? revealDuration || reveal?.reveal_duration || 0
-    : setupDuration || clip?.setup_duration || 0;
 
-  const attemptPlay = useCallback(async (targetRef) => {
-    const video = targetRef?.current;
-    if (!video) return;
-    video.playbackRate = 1;
-    video.muted = muted;
-    try {
-      await video.play();
-      setNeedsGesture(false);
-    } catch {
-      setNeedsGesture(true);
-    }
-  }, [muted]);
+  const attemptPlay = useCallback(
+    async (targetRef) => {
+      const video = targetRef?.current;
+      if (!video) return;
+      video.playbackRate = 1;
+      video.muted = muted;
+      try {
+        await video.play();
+        setNeedsGesture(false);
+      } catch {
+        setNeedsGesture(true);
+      }
+    },
+    [muted],
+  );
 
   const toggleMute = () => {
     setMuted((current) => {
@@ -81,7 +86,22 @@ export function ClipPlayer({
     }
   }, [reveal?.reveal_duration]);
 
-  // Pause setup video during predicting/locked; keep it frozen on its final frame.
+  // Smooth 60fps progress updates via requestAnimationFrame while playing.
+  useEffect(() => {
+    if (phase !== "setup" && phase !== "reveal") return undefined;
+    let rafId;
+    const tick = () => {
+      const video = (phase === "reveal" ? revealRef : setupRef).current;
+      if (video && !video.paused) {
+        setElapsed(video.currentTime);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [phase]);
+
+  // Pause active video during predicting/locked/result.
   useEffect(() => {
     if (phase === "predicting" || phase === "locked") {
       setupRef.current?.pause();
@@ -92,7 +112,7 @@ export function ClipPlayer({
     }
   }, [phase]);
 
-  // Start pre-buffered reveal clip immediately when countdown hits 0.
+  // Start pre-buffered reveal clip seamlessly when countdown finishes.
   useEffect(() => {
     if (phase !== "reveal" || !reveal?.reveal_url) return;
     setupRef.current?.pause();
@@ -126,6 +146,7 @@ export function ClipPlayer({
 
   const handleSetupEnded = () => {
     setPlaying(false);
+    if (setupDuration) setElapsed(setupDuration);
     if (phase === "setup" && !setupFired.current) {
       setupFired.current = true;
       onSetupEnd?.();
@@ -148,6 +169,7 @@ export function ClipPlayer({
 
   const handleRevealEnded = () => {
     setPlaying(false);
+    if (revealDuration) setElapsed(revealDuration);
     if (phase === "reveal" && !endFired.current) {
       endFired.current = true;
       onOutcomeEnd?.();
@@ -197,9 +219,37 @@ export function ClipPlayer({
     setAttempt((value) => value + 1);
   };
 
-  const progress = activeDuration
-    ? Math.max(0, Math.min(100, (elapsed / Math.max(0.1, activeDuration)) * 100))
-    : 0;
+  // Single unified continuous timeline math:
+  // - Setup fills 0% -> PAUSE_MARK_PCT
+  // - Predicting / Locked holds cleanly at PAUSE_MARK_PCT
+  // - Reveal smoothly fills PAUSE_MARK_PCT -> 100%
+  // - Result holds at 100%
+  const safeSetupDur = Math.max(0.1, setupDuration || clip?.setup_duration || 1);
+  const safeRevealDur = Math.max(0.1, revealDuration || reveal?.reveal_duration || 1);
+
+  let setupFillPct = 0;
+  let revealFillPct = 0;
+  if (phase === "setup") {
+    setupFillPct = Math.min(PAUSE_MARK_PCT, (elapsed / safeSetupDur) * PAUSE_MARK_PCT);
+  } else if (phase === "predicting" || phase === "locked") {
+    setupFillPct = PAUSE_MARK_PCT;
+  } else if (phase === "reveal") {
+    setupFillPct = PAUSE_MARK_PCT;
+    revealFillPct = Math.min(
+      100 - PAUSE_MARK_PCT,
+      (elapsed / safeRevealDur) * (100 - PAUSE_MARK_PCT),
+    );
+  } else if (phase === "result") {
+    setupFillPct = PAUSE_MARK_PCT;
+    revealFillPct = 100 - PAUSE_MARK_PCT;
+  }
+
+  // Continuous clock: 0:00 -> setupDur during setup, then setupDur -> (setupDur + revealDur) during reveal
+  const displayElapsed = isRevealActive
+    ? safeSetupDur + Math.min(elapsed, safeRevealDur)
+    : Math.min(elapsed, safeSetupDur);
+  const displayTotal = isRevealActive ? safeSetupDur + safeRevealDur : null;
+
   const showControls = phase === "setup" || phase === "reveal";
 
   return (
@@ -334,59 +384,78 @@ export function ClipPlayer({
 
       {error ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-ink-950/95 px-6 text-center">
-          <AlertTriangle className="h-7 w-7 text-choke" />
+          <AlertTriangle className="h-7 w-7 text-choke" aria-hidden="true" />
           <div>
             <p className="font-display text-2xl uppercase text-chalk">Clip playback failed</p>
             <p className="mt-2 max-w-sm text-sm text-mute">{error}</p>
           </div>
           <button type="button" onClick={retry} className="btn-outline btn-sm">
-            <RotateCcw className="h-3.5 w-3.5" /> Retry clip
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Retry clip
           </button>
         </div>
       ) : null}
 
       {showControls && !error ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-3 pt-10 opacity-100 transition-opacity sm:px-4 sm:pb-4">
-          <div className="relative mb-3 h-1 w-full bg-white/15">
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
+          {/* Unified single timeline with clear prediction pause marker */}
+          <div className="relative mb-3 h-1.5 w-full rounded-full bg-white/20">
             <div
-              className={cn(
-                "absolute inset-y-0 left-0",
-                isRevealActive ? "bg-choke" : "bg-clutch",
-              )}
-              style={{ width: `${progress}%` }}
+              className="absolute inset-y-0 left-0 rounded-l-full bg-clutch"
+              style={{ width: `${setupFillPct}%` }}
+            />
+            {revealFillPct > 0 ? (
+              <div
+                className="absolute inset-y-0 rounded-r-full bg-choke"
+                style={{ left: `${PAUSE_MARK_PCT}%`, width: `${revealFillPct}%` }}
+              />
+            ) : null}
+            <div
+              className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-signal shadow-sm"
+              style={{ left: `${PAUSE_MARK_PCT}%` }}
+              title="Prediction pause"
             />
           </div>
+
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={togglePlay}
-                className="flex h-8 w-8 items-center justify-center text-chalk transition-colors hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-chalk transition-colors hover:bg-white/10"
                 aria-label={playing ? "Pause clip" : "Play clip"}
               >
-                {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                {playing ? (
+                  <Pause className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                )}
               </button>
               <button
                 type="button"
                 onClick={replayCurrent}
-                className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-chalk"
-                aria-label={isRevealActive ? "Replay reveal" : "Replay setup from the start"}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
+                aria-label={isRevealActive ? "Replay reveal" : "Replay setup from start"}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={toggleMute}
-                className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-chalk"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
                 aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
-                title={muted ? "Unmute audio" : "Mute audio"}
               >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
               </button>
-              <span className="ml-2 font-mono text-xs tabular-nums text-white/75">
-                {formatClock(elapsed)} / {formatClock(activeDuration)}
+              <span className="ml-2 font-mono text-xs tabular-nums text-white/80">
+                {formatClock(displayElapsed)}
+                {displayTotal != null ? ` / ${formatClock(displayTotal)}` : ""}
               </span>
             </div>
+
             <div className="flex items-center gap-2">
               <button
                 type="button"

@@ -314,20 +314,20 @@ export default function GameplayPage() {
               count={countdown}
             />
           ) : null}
-        </div>
 
-        {phase === "result" ? (
-          <ResultPanel
-            mode={mode}
-            clip={clip}
-            reveal={revealData || round.reveal || null}
-            result={result}
-            session={session}
-            newAchievements={newAchievements}
-            onNext={handleNext}
-            isLast={isLast}
-          />
-        ) : null}
+          {phase === "result" ? (
+            <ResultPanel
+              mode={mode}
+              clip={clip}
+              reveal={revealData || round.reveal || null}
+              result={result}
+              session={session}
+              newAchievements={newAchievements}
+              onNext={handleNext}
+              isLast={isLast}
+            />
+          ) : null}
+        </div>
       </main>
 
       <Modal
