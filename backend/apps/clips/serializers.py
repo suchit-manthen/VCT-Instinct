@@ -130,6 +130,8 @@ class ClipAdminSerializer(serializers.ModelSerializer):
     poster_url = serializers.SerializerMethodField()
     game_mode_title = serializers.CharField(source="game_mode.title", read_only=True)
     difficulty_label = serializers.CharField(source="get_difficulty_display", read_only=True)
+    setup_seconds = serializers.FloatField(read_only=True)
+    reveal_seconds = serializers.FloatField(read_only=True)
     session_count = serializers.SerializerMethodField()
     prediction_count = serializers.SerializerMethodField()
 
@@ -158,6 +160,13 @@ class ClipAdminSerializer(serializers.ModelSerializer):
             "is_published",
             "is_featured",
             "annotation_status",
+            "setup_seconds",
+            "reveal_seconds",
+            "audio_offset_ms",
+            "audio_desync_flagged",
+            "analysis_confidence",
+            "analysis_reasoning",
+            "needs_review",
             "session_count",
             "prediction_count",
             "created_by",
@@ -238,6 +247,16 @@ class ClipAdminSerializer(serializers.ModelSerializer):
         if end <= prediction:
             raise serializers.ValidationError(
                 {"end_timestamp": "End must be after the prediction timestamp."}
+            )
+        is_publishing = attrs.get("is_published", getattr(instance, "is_published", False))
+        was_published = bool(getattr(instance, "is_published", False)) if instance else False
+        if is_publishing and not was_published and (prediction - start) < 5.0:
+            raise serializers.ValidationError(
+                {
+                    "prediction_timestamp": (
+                        "Setup duration must be at least 5.0 seconds before publishing."
+                    )
+                }
             )
         if not instance and not attrs.get("video_asset"):
             raise serializers.ValidationError({"video_asset": "A video file is required."})

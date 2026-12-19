@@ -1,0 +1,384 @@
+"""Zero-token Scoreboard Binary Search VOD locator.
+
+Finds the exact (round_start, round_end) seconds inside any YouTube VCT VOD
+without trusting CSV timestamps or downloading the full video:
+  1. Reads YouTube metadata/chapters (and checks a local map-bounds cache).
+  2. Peeks at single low-res frames via ffmpeg HTTP range seek (~1s, ~50 KB).
+  3. Reads top-center scoreboard digits locally using rapidocr_onnxruntime.
+  4. Binary-searches by monotonic score_sum = score_left + score_right (immune
+     to tech pauses, tactical timeouts, analyst desk breaks, and side swaps).
+  5. Steps backward/forward from the matched frame to bound the full round.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import cv2
+import numpy as np
+from django.conf import settings
+
+from .hud_presets import all_scoreboard_presets, crop_box
+
+_OCR_ENGINE = None
+
+
+def _get_ocr():
+    global _OCR_ENGINE
+    if _OCR_ENGINE is None:
+        from rapidocr_onnxruntime import RapidOCR
+
+        _OCR_ENGINE = RapidOCR()
+    return _OCR_ENGINE
+
+
+class VodLocateError(Exception):
+    """Raised when the target round cannot be located in the VOD."""
+
+
+@dataclass
+class ScoreboardRead:
+    timestamp: float
+    round_number: int
+    left_score: Optional[int]
+    right_score: Optional[int]
+    clock_seconds: Optional[int]
+    raw_text: str
+
+    @property
+    def score_sum(self) -> int:
+        return self.round_number - 1
+
+
+@dataclass
+class LocatedRound:
+    vod_url: str
+    vod_id: str
+    stream_url: str
+    target_round: int
+    round_start: float
+    round_end: float
+    matched_timestamp: float
+    probes_used: int
+    map_window: Tuple[float, float]
+
+
+def parse_score_string(score_before: str) -> Tuple[int, int]:
+    """Parse '7-5' or '7:5' into (7, 5)."""
+    match = re.search(r"(\d{1,2})\s*[-:|/]\s*(\d{1,2})", str(score_before or ""))
+    if not match:
+        raise ValueError(f"Could not parse score '{score_before}'. Expected e.g. '7-5'.")
+    return int(match.group(1)), int(match.group(2))
+
+
+def _cache_path() -> Path:
+    return Path(settings.BASE_DIR) / "backups" / "vod_map_cache.json"
+
+
+def _load_vod_cache() -> Dict[str, dict]:
+    path = _cache_path()
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _save_vod_cache(cache: Dict[str, dict]) -> None:
+    path = _cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def fetch_vod_metadata(vod_url: str, *, cookies_from_browser: str | None = None) -> dict:
+    """Fetch VOD id, duration, chapters, and a direct 720p stream URL for peeking."""
+    cmd = [
+        "yt-dlp",
+        "--no-warnings",
+        "--skip-download",
+        "--dump-single-json",
+        "-f",
+        "bv*[height<=720][ext=mp4]/b[height<=720]/bv*[height<=720]/b",
+    ]
+    if cookies_from_browser:
+        cmd += ["--cookies-from-browser", cookies_from_browser]
+    cmd.append(vod_url)
+
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    if res.returncode != 0:
+        raise VodLocateError(f"yt-dlp metadata failed: {res.stderr.strip()[:400]}")
+    try:
+        info = json.loads(res.stdout)
+    except json.JSONDecodeError as exc:
+        raise VodLocateError("Could not parse yt-dlp metadata JSON.") from exc
+
+    stream_url = info.get("url")
+    if not stream_url:
+        req = info.get("requested_formats") or []
+        if req:
+            stream_url = req[0].get("url")
+    if not stream_url:
+        raise VodLocateError("yt-dlp did not return a direct stream URL.")
+
+    return {
+        "id": info.get("id") or vod_url,
+        "title": info.get("title") or "",
+        "duration": float(info.get("duration") or 0),
+        "chapters": info.get("chapters") or [],
+        "stream_url": stream_url,
+    }
+
+
+def _chapter_window_for_map(chapters: list, map_name: str | None, duration: float) -> Optional[Tuple[float, float]]:
+    if not chapters or not map_name:
+        return None
+    target = map_name.strip().lower()
+    for ch in chapters:
+        title = str(ch.get("title") or "").lower()
+        if target in title:
+            st = float(ch.get("start_time") or 0)
+            en = float(ch.get("end_time") or duration)
+            if en > st + 60:
+                return (st, min(en, duration))
+    return None
+
+
+def grab_single_frame(stream_url: str, timestamp: float, *, width: int = 1280) -> Optional[np.ndarray]:
+    """Pull one BGR frame from a direct stream URL or local file at ``timestamp``."""
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-ss",
+        f"{max(0.0, timestamp):.2f}",
+        "-i",
+        stream_url,
+        "-frames:v",
+        "1",
+        "-vf",
+        f"scale={width}:-2",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "png",
+        "-",
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, timeout=25)
+    except subprocess.SubprocessError:
+        return None
+    if res.returncode != 0 or not res.stdout:
+        return None
+    arr = np.frombuffer(res.stdout, dtype=np.uint8)
+    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    return frame
+
+
+def read_scoreboard_from_frame(
+    frame: np.ndarray,
+    timestamp: float,
+    *,
+    year: int | None = None,
+) -> Optional[ScoreboardRead]:
+    """Read ROUND N (and optional clock/scores) from the top-center VCT scoreboard strip.
+
+    Official VCT broadcasts (2022–2026) always display ``ROUND N`` at the top-center
+    bar; reading the full strip in one RapidOCR pass is fast (~30ms) and reliable
+    even when single-digit scores are too small for standalone detection.
+    """
+    if frame is None or frame.size == 0:
+        return None
+    ocr = _get_ocr()
+    round_re = re.compile(r"R[O0]UND\s*[:#]?\s*(\d{1,2})", re.IGNORECASE)
+    clock_re = re.compile(r"\b([0-2])\s*[:.]\s*([0-5]\d)\b")
+
+    for preset in all_scoreboard_presets(year):
+        strip = crop_box(frame, preset.scoreboard_strip)
+        res, _ = ocr(strip)
+        if not res:
+            continue
+        texts = [str(item[1]).strip() for item in res if item and len(item) >= 2]
+        joined = " | ".join(texts)
+
+        round_num = None
+        clock_sec = None
+        for txt in texts:
+            rm = round_re.search(txt)
+            if rm:
+                val = int(rm.group(1))
+                if 1 <= val <= 45:
+                    round_num = val
+            cm = clock_re.search(txt)
+            if cm:
+                clock_sec = int(cm.group(1)) * 60 + int(cm.group(2))
+
+        if round_num is not None:
+            return ScoreboardRead(
+                timestamp=timestamp,
+                round_number=round_num,
+                left_score=None,
+                right_score=None,
+                clock_seconds=clock_sec,
+                raw_text=f"ROUND {round_num}" + (f" ({clock_sec}s)" if clock_sec is not None else ""),
+            )
+    return None
+
+
+def _probe_with_recovery(
+    stream_url: str,
+    t: float,
+    lo: float,
+    hi: float,
+    *,
+    year: int | None,
+    probe_counter: List[int],
+) -> Optional[ScoreboardRead]:
+    """Probe timestamp ``t``; if it hits a desk/pause/ad, nudge nearby to find gameplay."""
+    offsets = (0.0, 45.0, -45.0, 120.0, -120.0, 240.0, -240.0)
+    for off in offsets:
+        cand = t + off
+        if cand < lo or cand > hi:
+            continue
+        frame = grab_single_frame(stream_url, cand)
+        probe_counter[0] += 1
+        sb = read_scoreboard_from_frame(frame, cand, year=year)
+        if sb is not None:
+            return sb
+    return None
+
+
+def locate_round_in_vod(
+    vod_url: str,
+    *,
+    target_round: int | None = None,
+    score_before: str | None = None,
+    map_name: str | None = None,
+    year: int | None = None,
+    search_window: Tuple[float, float] | None = None,
+    cookies_from_browser: str | None = None,
+) -> LocatedRound:
+    """Locate the exact [round_start, round_end] in a YouTube VOD using binary search."""
+    if score_before:
+        sa, sb = parse_score_string(score_before)
+        target_sum = sa + sb
+        target_round = target_sum + 1
+    elif target_round is not None and target_round >= 1:
+        target_sum = int(target_round) - 1
+    else:
+        raise VodLocateError("Provide either target_round (>=1) or score_before (e.g. '7-5').")
+
+    meta = fetch_vod_metadata(vod_url, cookies_from_browser=cookies_from_browser)
+    duration = meta["duration"]
+    if duration <= 30:
+        raise VodLocateError(f"VOD duration too short ({duration}s).")
+
+    vod_id = meta["id"]
+    stream_url = meta["stream_url"]
+    cache = _load_vod_cache()
+    cache_key = f"{vod_id}:{(map_name or 'default').strip().lower()}"
+
+    if search_window:
+        lo, hi = max(0.0, search_window[0]), min(duration, search_window[1])
+    elif cache_key in cache:
+        lo = max(0.0, float(cache[cache_key]["start"]))
+        hi = min(duration, float(cache[cache_key]["end"]))
+    else:
+        ch_win = _chapter_window_for_map(meta["chapters"], map_name, duration)
+        lo, hi = ch_win if ch_win else (0.0, duration)
+
+    probes = [0]
+    matched: Optional[ScoreboardRead] = None
+
+    # Binary search on monotonic score_sum = left_score + right_score
+    cur_lo, cur_hi = lo, hi
+    for _ in range(14):
+        if cur_hi - cur_lo < 20.0:
+            break
+        mid = (cur_lo + cur_hi) / 2.0
+        sb = _probe_with_recovery(stream_url, mid, cur_lo, cur_hi, year=year, probe_counter=probes)
+        if sb is None:
+            # No scoreboard in this sub-range; tighten slightly from left
+            cur_lo = mid
+            continue
+        if sb.score_sum == target_sum:
+            matched = sb
+            break
+        if sb.score_sum < target_sum:
+            cur_lo = max(cur_lo, sb.timestamp + 5.0)
+        else:
+            cur_hi = min(cur_hi, sb.timestamp - 5.0)
+
+    if matched is None:
+        # Final local scan around converged point
+        mid = (cur_lo + cur_hi) / 2.0
+        for off in (0.0, -30.0, 30.0, -60.0, 60.0):
+            cand = max(lo, min(hi, mid + off))
+            frame = grab_single_frame(stream_url, cand)
+            probes[0] += 1
+            sb = read_scoreboard_from_frame(frame, cand, year=year)
+            if sb and sb.score_sum == target_sum:
+                matched = sb
+                break
+
+    if matched is None:
+        raise VodLocateError(
+            f"Could not locate Round {target_round} (score_sum={target_sum}) in {vod_id} "
+            f"after {probes[0]} probes (window {lo:.0f}s..{hi:.0f}s)."
+        )
+
+    # Step backward in 15s hops until score_sum drops (finds exact round start)
+    round_start = matched.timestamp
+    t = matched.timestamp - 15.0
+    for _ in range(12):
+        if t < lo:
+            round_start = lo
+            break
+        frame = grab_single_frame(stream_url, t)
+        probes[0] += 1
+        sb = read_scoreboard_from_frame(frame, t, year=year)
+        if sb is None or sb.score_sum < target_sum:
+            round_start = max(lo, t)
+            break
+        round_start = t
+        t -= 15.0
+
+    # Step forward in 15s hops until score_sum rises (finds exact round end)
+    round_end = matched.timestamp + 30.0
+    t = matched.timestamp + 15.0
+    for _ in range(12):
+        if t > hi:
+            round_end = hi
+            break
+        frame = grab_single_frame(stream_url, t)
+        probes[0] += 1
+        sb = read_scoreboard_from_frame(frame, t, year=year)
+        if sb is None or sb.score_sum > target_sum:
+            round_end = min(hi, t + 5.0)
+            break
+        round_end = t + 15.0
+        t += 15.0
+
+    # Cache the map window for faster subsequent pulls from the same VOD
+    cache[cache_key] = {"start": round(lo, 1), "end": round(hi, 1)}
+    _save_vod_cache(cache)
+
+    return LocatedRound(
+        vod_url=vod_url,
+        vod_id=vod_id,
+        stream_url=stream_url,
+        target_round=target_round,
+        round_start=round(max(lo, round_start), 2),
+        round_end=round(min(hi, round_end), 2),
+        matched_timestamp=round(matched.timestamp, 2),
+        probes_used=probes[0],
+        map_window=(round(lo, 1), round(hi, 1)),
+    )

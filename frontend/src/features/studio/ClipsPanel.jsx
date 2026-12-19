@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CheckSquare,
   Eye,
   Film,
+  Flag,
   Pencil,
   Plus,
   Search,
   Trash2,
   UploadCloud,
+  Volume2,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { useToast } from "../../providers/ToastProvider";
@@ -16,6 +19,7 @@ import { DifficultyBadge } from "../../components/Badges";
 import { Modal } from "../../components/Modal";
 import { EmptyState, ErrorState, LoadingState, Spinner } from "../../components/States";
 import { ClipFormModal } from "./ClipFormModal";
+import { DraftReviewModal } from "./DraftReviewModal";
 
 export function ClipsPanel() {
   const queryClient = useQueryClient();
@@ -27,6 +31,7 @@ export function ClipsPanel() {
   const [editClip, setEditClip] = useState(null);
   const [previewClip, setPreviewClip] = useState(null);
   const [deleteClip, setDeleteClip] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const clipsQuery = useQuery({
     queryKey: ["admin", "clips"],
@@ -41,6 +46,19 @@ export function ClipsPanel() {
 
   const clips = clipsQuery.data || [];
   const games = gamesQuery.data || [];
+  const publishedClips = useMemo(() => clips.filter((clip) => clip.is_published), [clips]);
+  const draftClips = useMemo(() => clips.filter((clip) => !clip.is_published), [clips]);
+  const posCount = useMemo(
+    () => publishedClips.filter((clip) => clip.correct_answer === "positive").length,
+    [publishedClips],
+  );
+  const negCount = useMemo(
+    () => publishedClips.filter((clip) => clip.correct_answer === "negative").length,
+    [publishedClips],
+  );
+  const posPct = publishedClips.length ? Math.round((posCount / publishedClips.length) * 100) : 50;
+  const balanceGap = posCount - negCount;
+
   const filtered = useMemo(
     () =>
       clips.filter((clip) => {
@@ -93,6 +111,27 @@ export function ClipsPanel() {
     onError: (error) => push({ title: "Could not delete clip", description: error.message, tone: "error" }),
   });
 
+  const audioSyncMutation = useMutation({
+    mutationFn: ({ clip, offsetMs, flagged }) =>
+      api(`/api/admin/clips/${clip.id}/audio-sync/`, {
+        method: "POST",
+        body: {
+          ...(offsetMs !== undefined ? { audio_offset_ms: offsetMs } : {}),
+          ...(flagged !== undefined ? { audio_desync_flagged: flagged } : {}),
+        },
+      }),
+    onSuccess: (updated) => {
+      invalidate();
+      setPreviewClip(updated);
+      push({
+        title: "Audio sync updated",
+        description: `Offset ${updated.audio_offset_ms}ms · ${updated.audio_desync_flagged ? "Flagged" : "Clear"}`,
+        tone: "success",
+      });
+    },
+    onError: (error) => push({ title: "Audio sync failed", description: error.message, tone: "error" }),
+  });
+
   const openCreate = () => {
     setEditClip(null);
     setFormOpen(true);
@@ -113,9 +152,36 @@ export function ClipsPanel() {
             {formatNumber(clips.length)} clips · {formatNumber(clips.filter((clip) => clip.is_published).length)} published
           </p>
         </div>
-        <button type="button" className="btn-primary btn-sm" onClick={openCreate}>
-          <Plus className="h-3.5 w-3.5" /> Add clip
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {draftClips.length > 0 ? (
+            <button type="button" className="btn-outline btn-sm" onClick={() => setReviewOpen(true)}>
+              <CheckSquare className="h-3.5 w-3.5" /> Review drafts ({draftClips.length})
+            </button>
+          ) : null}
+          <button type="button" className="btn-primary btn-sm" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" /> Add clip
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-4 border border-line bg-ink-850/60 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-mono uppercase tracking-[0.1em] text-mute">
+            Published balance · <strong className="text-clutch">{posCount} Clutch ({posPct}%)</strong> vs{" "}
+            <strong className="text-choke">{negCount} Choke ({100 - posPct}%)</strong>
+          </span>
+          <span className="font-mono text-xs text-mute">
+            {balanceGap === 0
+              ? "Balanced 50/50"
+              : balanceGap > 0
+                ? `Need +${balanceGap} Choke clips for 50/50`
+                : `Need +${Math.abs(balanceGap)} Clutch clips for 50/50`}
+          </span>
+        </div>
+        <div className="mt-2 flex h-1.5 w-full overflow-hidden bg-ink-950">
+          <div className="bg-clutch" style={{ width: `${posPct}%` }} />
+          <div className="bg-choke" style={{ width: `${100 - posPct}%` }} />
+        </div>
       </div>
 
       <div className="mb-4 flex flex-col gap-2 border border-line bg-ink-850/60 p-3 sm:flex-row">
@@ -203,6 +269,14 @@ export function ClipsPanel() {
                       ? `Used in ${clip.session_count} session${clip.session_count === 1 ? "" : "s"}`
                       : "Never played"}
                   </span>
+                  {clip.audio_desync_flagged ? (
+                    <span className="chip border-choke/40 text-choke">Audio flagged</span>
+                  ) : null}
+                  {clip.audio_offset_ms ? (
+                    <span className="chip border-signal/30 text-signal">
+                      Audio {clip.audio_offset_ms > 0 ? `+${clip.audio_offset_ms}` : clip.audio_offset_ms}ms
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -297,13 +371,67 @@ export function ClipsPanel() {
                 </p>
               </div>
             </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <span className="flex items-center gap-1.5 font-mono text-xs text-mute">
+                <Volume2 className="h-3.5 w-3.5" /> Split audio offset: {previewClip.audio_offset_ms || 0}ms
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  disabled={audioSyncMutation.isPending}
+                  onClick={() =>
+                    audioSyncMutation.mutate({
+                      clip: previewClip,
+                      offsetMs: (previewClip.audio_offset_ms || 0) - 250,
+                    })
+                  }
+                >
+                  Audio -250ms
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  disabled={audioSyncMutation.isPending}
+                  onClick={() =>
+                    audioSyncMutation.mutate({
+                      clip: previewClip,
+                      offsetMs: (previewClip.audio_offset_ms || 0) + 250,
+                    })
+                  }
+                >
+                  Audio +250ms
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    "btn-ghost btn-sm",
+                    previewClip.audio_desync_flagged && "text-choke",
+                  )}
+                  disabled={audioSyncMutation.isPending}
+                  onClick={() =>
+                    audioSyncMutation.mutate({
+                      clip: previewClip,
+                      flagged: !previewClip.audio_desync_flagged,
+                    })
+                  }
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  {previewClip.audio_desync_flagged ? "Unflag desync" : "Flag audio desync"}
+                </button>
+              </div>
+            </div>
             <p className="mt-3 text-xs leading-relaxed text-mute">
               Public API responses omit <span className="font-mono text-chalk">correct_answer</span> until the player
-              locks a prediction. Poster imagery should never show the reveal.
+              locks a prediction. Audio shifts rebuild only derived split files and never touch archive videos.
             </p>
           </>
         ) : null}
       </Modal>
+
+      {reviewOpen ? (
+        <DraftReviewModal open drafts={draftClips} onClose={() => setReviewOpen(false)} />
+      ) : null}
 
       <Modal
         open={Boolean(deleteClip)}

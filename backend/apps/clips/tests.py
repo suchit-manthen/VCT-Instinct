@@ -1790,6 +1790,136 @@ class Phase0SafetyTests(TransactionTestCase):
             self.assertEqual(data[0]["fields"]["title"], "Backup target")
 
 
+class Phase2IngestAndReviewTests(APITestCase):
+    """Tests for Phase 2 VOD ingest helpers, publish guards, and Studio review/audio-sync APIs."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.mode = make_mode()
+        cls.admin = User.objects.create_user(
+            username="phase2_admin",
+            password="StrongPass!234",
+            is_staff=True,
+            is_superuser=True,
+        )
+
+    def setUp(self):
+        token, _ = Token.objects.get_or_create(user=self.admin)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_score_parser_and_exclusion_guard(self):
+        from apps.clips.ingest.exclusions import is_excluded_round, load_exclusion_keys
+        from apps.clips.ingest.vod_locator import parse_score_string
+
+        self.assertEqual(parse_score_string("7-5"), (7, 5))
+        self.assertEqual(parse_score_string("12:10"), (12, 10))
+        with self.assertRaises(ValueError):
+            parse_score_string("invalid")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "vct_masters_champions_failed_clutches.csv").write_text(
+                "event,map,round,clutcher\nChampions 2024,Ascent,14,Smoggy\n",
+                encoding="utf-8",
+            )
+            keys = load_exclusion_keys(source_root=root)
+            self.assertTrue(
+                is_excluded_round(
+                    map_name="ascent", round_number=14, clutcher="smoggy", exclusion_keys=keys
+                )
+            )
+            self.assertFalse(
+                is_excluded_round(
+                    map_name="Lotus", round_number=9, clutcher="Smoggy", exclusion_keys=keys
+                )
+            )
+
+    def test_publish_blocks_setup_under_5_seconds(self):
+        draft = make_clip(
+            self.mode,
+            title="Too short setup",
+            start=10.0,
+            prediction=13.5,
+            end=20.0,
+            is_published=False,
+            annotation_status=Clip.AnnotationStatus.AI_SUGGESTED,
+        )
+        res = self.client.patch(
+            f"/api/admin/clips/{draft.id}/", {"is_published": True}, format="json"
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("5.0 seconds", str(res.data))
+
+        res_approve = self.client.post(
+            f"/api/admin/clips/{draft.id}/review-approve/", {"publish": True}, format="json"
+        )
+        self.assertEqual(res_approve.status_code, 400)
+        self.assertIn("5.0 seconds", str(res_approve.data))
+
+    def test_review_approve_locks_human_reviewed_and_blocks_locked_ts_edit(self):
+        draft = make_clip(
+            self.mode,
+            title="Ready draft",
+            start=10.0,
+            prediction=18.0,
+            end=25.0,
+            is_published=False,
+            annotation_status=Clip.AnnotationStatus.AI_SUGGESTED,
+        )
+        draft.setup_asset = f"clips/{draft.id}/setup.mp4"
+        draft.reveal_asset = f"clips/{draft.id}/reveal.mp4"
+        draft.save(update_fields=["setup_asset", "reveal_asset"])
+
+        with patch("apps.clips.views.build_split_assets_for_clip") as mocked_split:
+            res = self.client.post(
+                f"/api/admin/clips/{draft.id}/review-approve/",
+                {"prediction_timestamp": 17.5, "publish": True},
+                format="json",
+            )
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(mocked_split.call_count, 1)
+        draft.refresh_from_db()
+        self.assertTrue(draft.is_published)
+        self.assertEqual(draft.prediction_timestamp, 17.5)
+        self.assertEqual(draft.annotation_status, Clip.AnnotationStatus.HUMAN_REVIEWED)
+        self.assertEqual(draft.reviewed_by, self.admin)
+
+        # Locked clips cannot have timestamps overwritten via review-approve
+        draft.annotation_status = Clip.AnnotationStatus.LOCKED
+        draft.save(update_fields=["annotation_status"])
+        blocked = self.client.post(
+            f"/api/admin/clips/{draft.id}/review-approve/",
+            {"prediction_timestamp": 16.0, "publish": True},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, 400)
+        self.assertIn("locked", str(blocked.data).lower())
+
+    def test_audio_sync_endpoint_flags_and_shifts_without_touching_timestamps(self):
+        clip = make_clip(
+            self.mode,
+            title="Locked audio test",
+            start=50.0,
+            prediction=56.0,
+            end=61.0,
+            is_published=True,
+            annotation_status=Clip.AnnotationStatus.LOCKED,
+        )
+        with patch("apps.clips.views.build_split_assets_for_clip") as mocked_split:
+            res = self.client.post(
+                f"/api/admin/clips/{clip.id}/audio-sync/",
+                {"audio_offset_ms": -250, "audio_desync_flagged": True},
+                format="json",
+            )
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(mocked_split.call_count, 1)
+        clip.refresh_from_db()
+        self.assertEqual(clip.audio_offset_ms, -250)
+        self.assertTrue(clip.audio_desync_flagged)
+        self.assertEqual((clip.start_timestamp, clip.prediction_timestamp, clip.end_timestamp), (50.0, 56.0, 61.0))
+
+
+
 
 
 

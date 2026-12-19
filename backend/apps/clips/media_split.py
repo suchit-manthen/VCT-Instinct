@@ -85,6 +85,7 @@ def _encode_segment(
     duration: float,
     has_audio: bool,
     audio_fade_out: float = 0.0,
+    audio_offset_ms: int = 0,
 ) -> None:
     if duration <= 0.05:
         raise SplitAssetError(f"Segment duration too short ({duration:.2f}s).")
@@ -96,44 +97,53 @@ def _encode_segment(
     pre_seek = max(0.0, start - 3.0)
     fine_seek = max(0.0, start - pre_seek)
 
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-v",
-        "error",
-        "-ss",
-        f"{pre_seek:.3f}",
-        "-i",
-        str(src_path),
-        "-ss",
-        f"{fine_seek:.3f}",
-        "-t",
-        f"{duration:.3f}",
-        "-map",
-        "0:v:0",
-        "-vf",
-        "scale=-2:'min(720,ih)',setsar=1",
-        "-r",
-        "30",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "22",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
-    ]
-    if has_audio:
-        af_parts = ["aresample=async=1:first_pts=0"]
+    offset_sec = (audio_offset_ms or 0) / 1000.0
+    if has_audio and abs(offset_sec) >= 0.005:
+        # Separate video/audio inputs with audio shifted by -itsoffset
+        # Positive offset_sec delays audio; negative advances audio.
+        a_pre_seek = max(0.0, start - offset_sec - 3.0)
+        a_fine_seek = max(0.0, (start - offset_sec) - a_pre_seek)
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-ss",
+            f"{pre_seek:.3f}",
+            "-i",
+            str(src_path),
+            "-ss",
+            f"{a_pre_seek:.3f}",
+            "-i",
+            str(src_path),
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0?",
+            "-vf",
+            f"trim=start={fine_seek:.3f}:duration={duration:.3f},setpts=PTS-STARTPTS,scale=-2:'min(720,ih)',setsar=1",
+            "-r",
+            "30",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+        ]
+        af_parts = [
+            f"atrim=start={a_fine_seek:.3f}:duration={duration:.3f}",
+            "asetpts=PTS-STARTPTS",
+            "aresample=async=1:first_pts=0",
+        ]
         if audio_fade_out > 0 and duration > audio_fade_out + 0.25:
             fade_start = max(0.0, duration - audio_fade_out)
             af_parts.append(f"afade=t=out:st={fade_start:.3f}:d={audio_fade_out:.3f}")
         cmd += [
-            "-map",
-            "0:a:0?",
             "-af",
             ",".join(af_parts),
             "-c:a",
@@ -144,7 +154,55 @@ def _encode_segment(
             "48000",
         ]
     else:
-        cmd += ["-an"]
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-ss",
+            f"{pre_seek:.3f}",
+            "-i",
+            str(src_path),
+            "-ss",
+            f"{fine_seek:.3f}",
+            "-t",
+            f"{duration:.3f}",
+            "-map",
+            "0:v:0",
+            "-vf",
+            "scale=-2:'min(720,ih)',setsar=1",
+            "-r",
+            "30",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+        ]
+        if has_audio:
+            af_parts = ["aresample=async=1:first_pts=0"]
+            if audio_fade_out > 0 and duration > audio_fade_out + 0.25:
+                fade_start = max(0.0, duration - audio_fade_out)
+                af_parts.append(f"afade=t=out:st={fade_start:.3f}:d={audio_fade_out:.3f}")
+            cmd += [
+                "-map",
+                "0:a:0?",
+                "-af",
+                ",".join(af_parts),
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                "-ar",
+                "48000",
+            ]
+        else:
+            cmd += ["-an"]
 
     cmd.append(str(tmp_path))
     try:
@@ -256,6 +314,7 @@ def build_split_assets_for_clip(
             )
 
         has_audio = _has_audio_stream(src_path)
+        audio_offset_ms = int(getattr(clip, "audio_offset_ms", 0) or 0)
         clip_dir.mkdir(parents=True, exist_ok=True)
 
         _encode_segment(
@@ -265,6 +324,7 @@ def build_split_assets_for_clip(
             duration=setup_dur,
             has_audio=has_audio,
             audio_fade_out=setup_audio_fade,
+            audio_offset_ms=audio_offset_ms,
         )
         _encode_segment(
             src_path,
@@ -273,6 +333,7 @@ def build_split_assets_for_clip(
             duration=reveal_dur,
             has_audio=has_audio,
             audio_fade_out=0.0,
+            audio_offset_ms=audio_offset_ms,
         )
         _extract_poster(setup_abs, poster_abs, setup_dur)
     finally:

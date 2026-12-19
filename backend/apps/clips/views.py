@@ -7,11 +7,14 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 
+from apps.clips.media_split import SplitAssetError, build_split_assets_for_clip
 from apps.clips.models import Clip
 from apps.clips.serializers import ClipAdminSerializer
 from apps.predictions.models import Prediction
@@ -128,6 +131,93 @@ class AdminClipViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="review-approve")
+    def review_approve(self, request, pk=None):
+        """Approve a draft clip (optionally nudging timestamps), rebuild split assets, and publish."""
+        clip = self.get_object()
+        data = request.data or {}
+        publish = bool(data.get("publish", True))
+
+        ts_keys = ("start_timestamp", "prediction_timestamp", "end_timestamp")
+        wants_ts_edit = any(k in data and data[k] is not None for k in ts_keys)
+        if wants_ts_edit and clip.annotation_status == Clip.AnnotationStatus.LOCKED:
+            raise ValidationError(
+                {"detail": "This clip is locked. Unlock it explicitly before editing timestamps."}
+            )
+
+        start = float(data.get("start_timestamp", clip.start_timestamp))
+        prediction = float(data.get("prediction_timestamp", clip.prediction_timestamp))
+        end = float(data.get("end_timestamp", clip.end_timestamp))
+        if start < 0 or start >= prediction or end <= prediction:
+            raise ValidationError({"detail": "Timestamps must satisfy 0 <= start < pause < end."})
+        if publish and (prediction - start) < 5.0:
+            raise ValidationError(
+                {"detail": "Setup duration must be at least 5.0 seconds before publishing."}
+            )
+
+        update_fields = ["annotation_status", "reviewed_by", "reviewed_at", "updated_at"]
+        if wants_ts_edit:
+            clip.start_timestamp = round(start, 2)
+            clip.prediction_timestamp = round(prediction, 2)
+            clip.end_timestamp = round(end, 2)
+            update_fields += ["start_timestamp", "prediction_timestamp", "end_timestamp"]
+        clip.annotation_status = Clip.AnnotationStatus.HUMAN_REVIEWED
+        clip.reviewed_by = request.user
+        clip.reviewed_at = timezone.now()
+        if publish:
+            clip.is_published = True
+            update_fields.append("is_published")
+        clip.save(update_fields=update_fields)
+
+        if wants_ts_edit or not (clip.setup_asset and clip.reveal_asset):
+            try:
+                build_split_assets_for_clip(clip, force=True)
+                clip.refresh_from_db()
+            except SplitAssetError as exc:
+                return Response(
+                    {"detail": f"Approved clip, but split rebuild failed: {exc}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        return Response(self.get_serializer(clip).data)
+
+    @action(detail=True, methods=["post"], url_path="audio-sync")
+    def audio_sync(self, request, pk=None):
+        """Shift audio offset (ms) or flag audio desync without touching archive files or timestamps."""
+        clip = self.get_object()
+        data = request.data or {}
+        fields = ["updated_at"]
+        rebuild = bool(data.get("rebuild", False))
+
+        if "audio_offset_ms" in data and data["audio_offset_ms"] is not None:
+            try:
+                offset = int(data["audio_offset_ms"])
+            except (TypeError, ValueError):
+                raise ValidationError({"audio_offset_ms": "Must be an integer number of milliseconds."})
+            if not (-5000 <= offset <= 5000):
+                raise ValidationError({"audio_offset_ms": "Audio offset must be between -5000 and +5000 ms."})
+            clip.audio_offset_ms = offset
+            fields.append("audio_offset_ms")
+            rebuild = True
+
+        if "audio_desync_flagged" in data:
+            clip.audio_desync_flagged = bool(data["audio_desync_flagged"])
+            fields.append("audio_desync_flagged")
+
+        clip.save(update_fields=fields)
+
+        if rebuild:
+            try:
+                build_split_assets_for_clip(clip, force=True)
+                clip.refresh_from_db()
+            except SplitAssetError as exc:
+                return Response(
+                    {"detail": f"Saved audio setting, but split rebuild failed: {exc}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        return Response(self.get_serializer(clip).data)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):

@@ -32,6 +32,11 @@ class Clip(models.Model):
         HUMAN_REVIEWED = "human_reviewed", "Human reviewed"
         LOCKED = "locked", "Locked (protected)"
 
+    class SourceType(models.TextChoices):
+        BROADCAST = "broadcast", "Official broadcast"
+        POV = "pov", "Player POV"
+        HIGHLIGHT = "highlight", "Highlight edit"
+
     PROTECTED_ANNOTATION_STATUSES = (
         AnnotationStatus.HUMAN_REVIEWED,
         AnnotationStatus.LOCKED,
@@ -77,6 +82,21 @@ class Clip(models.Model):
         related_name="reviewed_clips",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    # --- structured VCT ingest metadata & audio sync ---
+    source_type = models.CharField(
+        max_length=16, choices=SourceType.choices, blank=True, default=""
+    )
+    source_url = models.URLField(max_length=500, blank=True, default="")
+    source_vod_seconds = models.FloatField(null=True, blank=True)
+    event = models.CharField(max_length=120, blank=True, default="")
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    map_name = models.CharField(max_length=40, blank=True, default="")
+    round_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    clutcher = models.CharField(max_length=60, blank=True, default="")
+    enemy_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    audio_offset_ms = models.IntegerField(default=0)
+    audio_desync_flagged = models.BooleanField(default=False, db_index=True)
 
     # --- AI trim analysis (recommendations are never applied automatically) ---
     analysis_status = models.CharField(
