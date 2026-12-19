@@ -3,49 +3,62 @@ import { AlertTriangle, Expand, Pause, Play, RotateCcw, Volume2, VolumeX } from 
 import { cn } from "../../lib/utils";
 import { Spinner } from "../../components/States";
 
+function formatClock(seconds) {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
 export function ClipPlayer({
   clip,
+  reveal = null,
   phase,
   resumeKey = 0,
   onSetupEnd,
   onOutcomeEnd,
   className,
 }) {
-  const videoRef = useRef(null);
+  const setupRef = useRef(null);
+  const revealRef = useRef(null);
   const shellRef = useRef(null);
   const setupFired = useRef(false);
   const endFired = useRef(false);
+
   const [playing, setPlaying] = useState(false);
-  const [ready, setReady] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [error, setError] = useState(null);
   const [needsGesture, setNeedsGesture] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [elapsed, setElapsed] = useState(clip?.start_timestamp || 0);
-  const [duration, setDuration] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [setupDuration, setSetupDuration] = useState(clip?.setup_duration || 0);
+  const [revealDuration, setRevealDuration] = useState(reveal?.reveal_duration || 0);
   const [attempt, setAttempt] = useState(0);
 
-  const endTime = Math.min(
-    clip?.end_timestamp ?? 0,
-    duration ? Math.max(clip?.start_timestamp ?? 0, duration - 0.08) : clip?.end_timestamp ?? 0,
-  );
+  const isRevealActive = phase === "reveal" || phase === "result";
+  const activeRef = isRevealActive ? revealRef : setupRef;
+  const activeDuration = isRevealActive
+    ? revealDuration || reveal?.reveal_duration || 0
+    : setupDuration || clip?.setup_duration || 0;
 
-  const attemptPlay = useCallback(async () => {
-    const video = videoRef.current;
+  const attemptPlay = useCallback(async (targetRef) => {
+    const video = targetRef?.current;
     if (!video) return;
     video.playbackRate = 1;
+    video.muted = muted;
     try {
       await video.play();
       setNeedsGesture(false);
     } catch {
       setNeedsGesture(true);
     }
-  }, []);
+  }, [muted]);
 
   const toggleMute = () => {
     setMuted((current) => {
       const next = !current;
-      if (videoRef.current) videoRef.current.muted = next;
+      if (setupRef.current) setupRef.current.muted = next;
+      if (revealRef.current) revealRef.current.muted = next;
       return next;
     });
   };
@@ -54,117 +67,86 @@ export function ClipPlayer({
     setupFired.current = false;
     endFired.current = false;
     setPlaying(false);
-    setReady(false);
     setBuffering(true);
     setError(null);
     setNeedsGesture(false);
-    setElapsed(clip?.start_timestamp || 0);
-    setDuration(0);
-  }, [clip?.id, attempt]);
-
-  const handleMetadata = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.playbackRate = 1;
-    video.defaultPlaybackRate = 1;
-    setDuration(video.duration || 0);
-    try {
-      video.currentTime = clip.start_timestamp;
-    } catch {
-      // Some browsers reject seeking before the media is fully ready; canplay retries.
-    }
-    setReady(true);
-    setBuffering(false);
-    attemptPlay();
-  };
-
-  const handleCanPlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    setBuffering(false);
-    if (!ready) {
-      try {
-        video.currentTime = clip.start_timestamp;
-      } catch {
-        /* noop */
-      }
-      setReady(true);
-      attemptPlay();
-    }
-  };
-
-  const stopAtPrediction = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || setupFired.current) return;
-    video.pause();
-    try {
-      video.currentTime = clip.prediction_timestamp;
-    } catch {
-      /* noop */
-    }
-    setElapsed(clip.prediction_timestamp);
-    setupFired.current = true;
-    onSetupEnd?.();
-  }, [clip?.prediction_timestamp, onSetupEnd]);
-
-  // Precise setup pause using animation frames, backed up by timeupdate.
-  useEffect(() => {
-    if (phase !== "setup") return undefined;
-    let frame;
-    const tick = () => {
-      const video = videoRef.current;
-      if (video) {
-        setElapsed(video.currentTime);
-        if (
-          !video.paused &&
-          video.currentTime >= (clip.prediction_timestamp || 0) - 0.025
-        ) {
-          stopAtPrediction();
-          return;
-        }
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [phase, clip?.prediction_timestamp, stopAtPrediction]);
-
-  // Resume exactly at the prediction point once the countdown finishes.
-  useEffect(() => {
-    if (phase !== "reveal") return;
-    const video = videoRef.current;
-    if (!video) return;
-    try {
-      video.currentTime = clip.prediction_timestamp;
-    } catch {
-      /* noop */
-    }
-    attemptPlay();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, resumeKey]);
+    setElapsed(0);
+    setSetupDuration(clip?.setup_duration || 0);
+    setRevealDuration(0);
+  }, [clip?.id, attempt, clip?.setup_duration]);
 
   useEffect(() => {
-    if (phase === "predicting" || phase === "locked" || phase === "result") {
-      videoRef.current?.pause();
+    if (reveal?.reveal_duration) {
+      setRevealDuration(reveal.reveal_duration);
+    }
+  }, [reveal?.reveal_duration]);
+
+  // Pause setup video during predicting/locked; keep it frozen on its final frame.
+  useEffect(() => {
+    if (phase === "predicting" || phase === "locked") {
+      setupRef.current?.pause();
+      setPlaying(false);
+    } else if (phase === "result") {
+      revealRef.current?.pause();
+      setPlaying(false);
     }
   }, [phase]);
 
-  const handleTimeUpdate = () => {
-    const video = videoRef.current;
+  // Start pre-buffered reveal clip immediately when countdown hits 0.
+  useEffect(() => {
+    if (phase !== "reveal" || !reveal?.reveal_url) return;
+    setupRef.current?.pause();
+    const video = revealRef.current;
     if (!video) return;
-    setElapsed(video.currentTime);
-    if (
-      phase === "reveal" &&
-      !endFired.current &&
-      video.currentTime >= endTime - 0.03
-    ) {
-      video.pause();
-      endFired.current = true;
-      onOutcomeEnd?.();
+    endFired.current = false;
+    setElapsed(0);
+    setBuffering(video.readyState < 3);
+    try {
+      video.currentTime = 0;
+    } catch {
+      /* noop */
+    }
+    attemptPlay(revealRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, resumeKey, reveal?.reveal_url]);
+
+  const handleSetupMetadata = () => {
+    const video = setupRef.current;
+    if (!video) return;
+    video.playbackRate = 1;
+    video.defaultPlaybackRate = 1;
+    if (video.duration && Number.isFinite(video.duration)) {
+      setSetupDuration(video.duration);
+    }
+    setBuffering(false);
+    if (phase === "setup") {
+      attemptPlay(setupRef);
     }
   };
 
-  const handleEnded = () => {
+  const handleSetupEnded = () => {
+    setPlaying(false);
+    if (phase === "setup" && !setupFired.current) {
+      setupFired.current = true;
+      onSetupEnd?.();
+    }
+  };
+
+  const handleRevealMetadata = () => {
+    const video = revealRef.current;
+    if (!video) return;
+    video.playbackRate = 1;
+    video.defaultPlaybackRate = 1;
+    if (video.duration && Number.isFinite(video.duration)) {
+      setRevealDuration(video.duration);
+    }
+    if (phase === "reveal") {
+      setBuffering(false);
+      attemptPlay(revealRef);
+    }
+  };
+
+  const handleRevealEnded = () => {
     setPlaying(false);
     if (phase === "reveal" && !endFired.current) {
       endFired.current = true;
@@ -173,23 +155,27 @@ export function ClipPlayer({
   };
 
   const togglePlay = () => {
-    const video = videoRef.current;
+    const video = activeRef.current;
     if (!video) return;
-    if (video.paused) attemptPlay();
+    if (video.paused) attemptPlay(activeRef);
     else video.pause();
   };
 
-  const replaySetup = () => {
-    const video = videoRef.current;
+  const replayCurrent = () => {
+    const video = activeRef.current;
     if (!video) return;
-    setupFired.current = false;
+    if (!isRevealActive) {
+      setupFired.current = false;
+    } else {
+      endFired.current = false;
+    }
     try {
-      video.currentTime = clip.start_timestamp;
+      video.currentTime = 0;
     } catch {
       /* noop */
     }
-    setElapsed(clip.start_timestamp);
-    attemptPlay();
+    setElapsed(0);
+    attemptPlay(activeRef);
   };
 
   const enterFullscreen = async () => {
@@ -206,28 +192,14 @@ export function ClipPlayer({
   const retry = () => {
     setError(null);
     setBuffering(true);
-    setReady(false);
     setupFired.current = false;
     endFired.current = false;
     setAttempt((value) => value + 1);
   };
 
-  const progress = clip
-    ? Math.max(
-        0,
-        Math.min(
-          100,
-          ((elapsed - clip.start_timestamp) /
-            Math.max(0.1, clip.end_timestamp - clip.start_timestamp)) *
-            100,
-        ),
-      )
+  const progress = activeDuration
+    ? Math.max(0, Math.min(100, (elapsed / Math.max(0.1, activeDuration)) * 100))
     : 0;
-  const predictionMark = clip
-    ? ((clip.prediction_timestamp - clip.start_timestamp) /
-        Math.max(0.1, clip.end_timestamp - clip.start_timestamp)) *
-      100
-    : 70;
   const showControls = phase === "setup" || phase === "reveal";
 
   return (
@@ -236,33 +208,92 @@ export function ClipPlayer({
       className={cn("group relative h-full w-full overflow-hidden bg-black", className)}
     >
       {!error ? (
-        <video
-          key={attempt}
-          ref={videoRef}
-          src={clip?.video_url}
-          poster={clip?.poster_url}
-          className="h-full w-full object-contain"
-          playsInline
-          muted={muted}
-          preload="auto"
-          disablePictureInPicture
-          onLoadedMetadata={handleMetadata}
-          onCanPlay={handleCanPlay}
-          onPlaying={() => {
-            const video = videoRef.current;
-            if (video) video.playbackRate = 1;
-            setPlaying(true);
-            setBuffering(false);
-            setNeedsGesture(false);
-          }}
-          onPause={() => setPlaying(false)}
-          onWaiting={() => setBuffering(true)}
-          onTimeUpdate={handleTimeUpdate}
-          onEnded={handleEnded}
-          onError={() =>
-            setError("This clip could not be played. The file may be missing or unsupported.")
-          }
-        />
+        <>
+          <video
+            key={`setup-${attempt}`}
+            ref={setupRef}
+            src={clip?.setup_url}
+            poster={clip?.poster_url}
+            className={cn(
+              "absolute inset-0 h-full w-full object-contain transition-opacity duration-150",
+              isRevealActive ? "pointer-events-none opacity-0" : "opacity-100",
+            )}
+            playsInline
+            muted={muted}
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={handleSetupMetadata}
+            onCanPlay={() => {
+              if (!isRevealActive) setBuffering(false);
+            }}
+            onPlaying={() => {
+              if (isRevealActive) return;
+              if (setupRef.current) setupRef.current.playbackRate = 1;
+              setPlaying(true);
+              setBuffering(false);
+              setNeedsGesture(false);
+            }}
+            onPause={() => {
+              if (!isRevealActive) setPlaying(false);
+            }}
+            onWaiting={() => {
+              if (!isRevealActive) setBuffering(true);
+            }}
+            onTimeUpdate={() => {
+              if (!isRevealActive && setupRef.current) {
+                setElapsed(setupRef.current.currentTime);
+              }
+            }}
+            onEnded={handleSetupEnded}
+            onError={() =>
+              setError("This clip could not be played. The file may be missing or unsupported.")
+            }
+          />
+
+          {reveal?.reveal_url ? (
+            <video
+              key={`reveal-${attempt}-${reveal.reveal_url}`}
+              ref={revealRef}
+              src={reveal.reveal_url}
+              className={cn(
+                "absolute inset-0 h-full w-full object-contain transition-opacity duration-150",
+                isRevealActive ? "opacity-100" : "pointer-events-none opacity-0",
+              )}
+              playsInline
+              muted={muted}
+              preload="auto"
+              disablePictureInPicture
+              onLoadedMetadata={handleRevealMetadata}
+              onCanPlay={() => {
+                if (isRevealActive) setBuffering(false);
+              }}
+              onPlaying={() => {
+                if (!isRevealActive) return;
+                if (revealRef.current) revealRef.current.playbackRate = 1;
+                setPlaying(true);
+                setBuffering(false);
+                setNeedsGesture(false);
+              }}
+              onPause={() => {
+                if (isRevealActive) setPlaying(false);
+              }}
+              onWaiting={() => {
+                if (isRevealActive) setBuffering(true);
+              }}
+              onTimeUpdate={() => {
+                if (isRevealActive && revealRef.current) {
+                  setElapsed(revealRef.current.currentTime);
+                }
+              }}
+              onEnded={handleRevealEnded}
+              onError={() => {
+                if (isRevealActive) {
+                  setError("The reveal clip could not be loaded.");
+                }
+              }}
+            />
+          ) : null}
+        </>
       ) : null}
 
       <div className="pointer-events-none absolute inset-0 video-shade" />
@@ -289,14 +320,14 @@ export function ClipPlayer({
       {needsGesture && !error ? (
         <button
           type="button"
-          onClick={attemptPlay}
+          onClick={() => attemptPlay(activeRef)}
           className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-[2px]"
         >
           <span className="flex h-16 w-16 items-center justify-center border border-white/25 bg-black/40 text-chalk">
             <Play className="ml-1 h-6 w-6 fill-current" />
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk">
-            Tap to play the setup
+            {isRevealActive ? "Tap to play the reveal" : "Tap to play the setup"}
           </span>
           <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-white/40">
             Autoplay was blocked by your browser
@@ -320,11 +351,12 @@ export function ClipPlayer({
       {showControls && !error ? (
         <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-3 pt-10 opacity-100 transition-opacity sm:px-4 sm:pb-4">
           <div className="relative mb-3 h-1 w-full bg-white/15">
-            <div className="absolute inset-y-0 left-0 bg-clutch" style={{ width: `${progress}%` }} />
             <div
-              className="absolute -top-1 h-3 w-0.5 bg-signal"
-              style={{ left: `${predictionMark}%` }}
-              title="Prediction pause"
+              className={cn(
+                "absolute inset-y-0 left-0",
+                isRevealActive ? "bg-choke" : "bg-clutch",
+              )}
+              style={{ width: `${progress}%` }}
             />
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -339,9 +371,9 @@ export function ClipPlayer({
               </button>
               <button
                 type="button"
-                onClick={replaySetup}
+                onClick={replayCurrent}
                 className="flex h-8 w-8 items-center justify-center text-white/70 transition-colors hover:bg-white/10 hover:text-chalk"
-                aria-label="Replay setup from the start"
+                aria-label={isRevealActive ? "Replay reveal" : "Replay setup from the start"}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -358,8 +390,7 @@ export function ClipPlayer({
                 1×
               </span>
               <span className="ml-1 font-mono text-[9px] tabular-nums tracking-[0.1em] text-white/50">
-                0:{String(Math.max(0, Math.floor(elapsed))).padStart(2, "0")} / 0:
-                {String(Math.max(0, Math.floor(clip?.end_timestamp || 0))).padStart(2, "0")}
+                {formatClock(elapsed)} / {formatClock(activeDuration)}
               </span>
             </div>
             <div className="flex items-center gap-2">

@@ -6,9 +6,14 @@ from apps.games.models import GameMode
 
 
 class ClipPublicSerializer(serializers.ModelSerializer):
+    """Completed-session/result clip payload (never used pre-lock)."""
+
     game_mode = serializers.SlugRelatedField(slug_field="slug", read_only=True)
-    video_url = serializers.SerializerMethodField()
+    setup_url = serializers.SerializerMethodField()
+    reveal_url = serializers.SerializerMethodField()
     poster_url = serializers.SerializerMethodField()
+    setup_duration = serializers.SerializerMethodField()
+    reveal_duration = serializers.SerializerMethodField()
     difficulty_label = serializers.CharField(source="get_difficulty_display", read_only=True)
 
     class Meta:
@@ -18,11 +23,11 @@ class ClipPublicSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "game_mode",
-            "video_url",
+            "setup_url",
+            "reveal_url",
             "poster_url",
-            "start_timestamp",
-            "prediction_timestamp",
-            "end_timestamp",
+            "setup_duration",
+            "reveal_duration",
             "difficulty",
             "difficulty_label",
             "context",
@@ -30,29 +35,80 @@ class ClipPublicSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_video_url(self, obj):
-        return absolute_file_url(self, obj.video_asset)
+    def get_setup_url(self, obj):
+        asset = obj.setup_asset if obj.setup_asset else obj.video_asset
+        return absolute_file_url(self, asset)
+
+    def get_reveal_url(self, obj):
+        asset = obj.reveal_asset if obj.reveal_asset else obj.video_asset
+        return absolute_file_url(self, asset)
 
     def get_poster_url(self, obj):
         return absolute_file_url(self, obj.poster)
 
+    def get_setup_duration(self, obj):
+        return round(float(obj.setup_seconds), 2)
 
-class ClipGameplaySerializer(ClipPublicSerializer):
-    """Public clip payload used before a prediction is locked.
+    def get_reveal_duration(self, obj):
+        return round(float(obj.reveal_seconds), 2)
 
-    Omits title, description, and outcome-hinting context fields such as
-    "type", "category" and "situation" so the browser cannot leak the answer
-    from metadata while the prediction is still open.
+
+class ClipRevealSerializer(serializers.ModelSerializer):
+    """Post-lock reveal payload returned only after a prediction is locked."""
+
+    reveal_url = serializers.SerializerMethodField()
+    reveal_duration = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Clip
+        fields = ["reveal_url", "reveal_duration", "title", "description"]
+
+    def get_reveal_url(self, obj):
+        asset = obj.reveal_asset if obj.reveal_asset else obj.video_asset
+        return absolute_file_url(self, asset)
+
+    def get_reveal_duration(self, obj):
+        return round(float(obj.reveal_seconds), 2)
+
+
+class ClipGameplaySerializer(serializers.ModelSerializer):
+    """Strict pre-lock clip payload used before a prediction is locked.
+
+    Exposes only opaque setup_url, poster_url, setup_duration, and safe context.
+    Never exposes video_url, reveal_url, timestamps, title, description, or outcome.
     """
 
+    game_mode = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    setup_url = serializers.SerializerMethodField()
+    poster_url = serializers.SerializerMethodField()
+    setup_duration = serializers.SerializerMethodField()
+    difficulty_label = serializers.CharField(source="get_difficulty_display", read_only=True)
     context = serializers.SerializerMethodField()
 
-    class Meta(ClipPublicSerializer.Meta):
+    class Meta:
+        model = Clip
         fields = [
-            field
-            for field in ClipPublicSerializer.Meta.fields
-            if field not in {"title", "description"}
+            "id",
+            "game_mode",
+            "setup_url",
+            "poster_url",
+            "setup_duration",
+            "difficulty",
+            "difficulty_label",
+            "context",
+            "is_featured",
+            "created_at",
         ]
+
+    def get_setup_url(self, obj):
+        asset = obj.setup_asset if obj.setup_asset else obj.video_asset
+        return absolute_file_url(self, asset)
+
+    def get_poster_url(self, obj):
+        return absolute_file_url(self, obj.poster)
+
+    def get_setup_duration(self, obj):
+        return round(float(obj.setup_seconds), 2)
 
     def get_context(self, obj):
         context = obj.context or {}
@@ -68,6 +124,9 @@ class ClipAdminSerializer(serializers.ModelSerializer):
         slug_field="slug", queryset=GameMode.objects.all()
     )
     video_url = serializers.SerializerMethodField()
+    setup_url = serializers.SerializerMethodField()
+    reveal_url = serializers.SerializerMethodField()
+    has_split_assets = serializers.SerializerMethodField()
     poster_url = serializers.SerializerMethodField()
     game_mode_title = serializers.CharField(source="game_mode.title", read_only=True)
     difficulty_label = serializers.CharField(source="get_difficulty_display", read_only=True)
@@ -84,6 +143,9 @@ class ClipAdminSerializer(serializers.ModelSerializer):
             "game_mode_title",
             "video_asset",
             "video_url",
+            "setup_url",
+            "reveal_url",
+            "has_split_assets",
             "poster",
             "poster_url",
             "start_timestamp",
@@ -107,6 +169,15 @@ class ClipAdminSerializer(serializers.ModelSerializer):
 
     def get_video_url(self, obj):
         return absolute_file_url(self, obj.video_asset)
+
+    def get_setup_url(self, obj):
+        return absolute_file_url(self, obj.setup_asset)
+
+    def get_reveal_url(self, obj):
+        return absolute_file_url(self, obj.reveal_asset)
+
+    def get_has_split_assets(self, obj):
+        return bool(obj.setup_asset and obj.reveal_asset)
 
     def get_poster_url(self, obj):
         return absolute_file_url(self, obj.poster)

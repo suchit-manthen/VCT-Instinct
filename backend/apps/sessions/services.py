@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from apps.clips.models import Clip
+from apps.predictions.models import Prediction
 from apps.sessions.models import Challenge, GameSession, SessionClip
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,20 @@ def _merge_scoring(mode, challenge):
     return scoring
 
 
-def _select_clips(mode, challenge, rounds):
+def _prioritize_unseen(pool, seen_ids):
+    """Shuffle unseen clips first, then seen clips as fallback."""
+    if not seen_ids:
+        shuffled = list(pool)
+        random.shuffle(shuffled)
+        return shuffled
+    unseen = [clip for clip in pool if clip.id not in seen_ids]
+    seen = [clip for clip in pool if clip.id in seen_ids]
+    random.shuffle(unseen)
+    random.shuffle(seen)
+    return unseen + seen
+
+
+def _select_clips(mode, challenge, rounds, *, user=None):
     if challenge:
         clips = list(challenge.selected_clips())
         if len(clips) < rounds:
@@ -43,9 +57,41 @@ def _select_clips(mode, challenge, rounds):
         raise ValueError(
             f"{mode.title} needs {rounds} published clips before a session can start."
         )
-    if len(clips) > rounds:
-        clips = random.sample(clips, rounds)
-    return clips
+
+    # Prefer clips that already have opaque split assets (setup.mp4 + reveal.mp4)
+    # whenever enough exist, so unsplit/broken clips never leak source paths.
+    split_clips = [c for c in clips if c.setup_asset and c.reveal_asset]
+    if len(split_clips) >= rounds:
+        clips = split_clips
+
+    seen_ids = set()
+    if user and getattr(user, "is_authenticated", False):
+        seen_ids = set(
+            Prediction.objects.filter(user=user, clip__game_mode=mode)
+            .order_by("-submitted_at")
+            .values_list("clip_id", flat=True)[:60]
+        )
+
+    pos_pool = _prioritize_unseen(
+        [c for c in clips if c.correct_answer == Clip.Outcome.POSITIVE], seen_ids
+    )
+    neg_pool = _prioritize_unseen(
+        [c for c in clips if c.correct_answer == Clip.Outcome.NEGATIVE], seen_ids
+    )
+
+    # Independent Bernoulli(0.5) draw per round: neutralizes library imbalance
+    # (always-CLUTCH stays at ~50%) without imposing a session 3/2 quota or
+    # streak cap that players could card-count on later rounds.
+    selected = []
+    for _ in range(rounds):
+        if pos_pool and neg_pool:
+            bucket = pos_pool if random.random() < 0.5 else neg_pool
+        elif pos_pool:
+            bucket = pos_pool
+        else:
+            bucket = neg_pool
+        selected.append(bucket.pop(0))
+    return selected
 
 
 @transaction.atomic
@@ -53,7 +99,7 @@ def create_session(*, mode, challenge=None, user=None):
     rounds = max(1, min(mode.default_rounds, 20))
     if challenge:
         rounds = max(1, min(challenge.rounds, challenge.clips.filter(is_published=True, deleted_at__isnull=True).count()))
-    clips = _select_clips(mode, challenge, rounds)
+    clips = _select_clips(mode, challenge, rounds, user=user)
     scoring = _merge_scoring(mode, challenge)
 
     guest_token = None

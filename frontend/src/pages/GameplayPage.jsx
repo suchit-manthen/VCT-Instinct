@@ -37,6 +37,7 @@ export default function GameplayPage() {
   const [phase, setPhase] = useState("setup");
   const [selected, setSelected] = useState(null);
   const [result, setResult] = useState(null);
+  const [revealData, setRevealData] = useState(null);
   const [countdown, setCountdown] = useState(3);
   const [resumeKey, setResumeKey] = useState(0);
   const [newAchievements, setNewAchievements] = useState([]);
@@ -113,6 +114,7 @@ export default function GameplayPage() {
     setPhase("setup");
     setSelected(null);
     setResult(null);
+    setRevealData(null);
     setNewAchievements([]);
     setLockError(null);
     setCountdown(3);
@@ -131,6 +133,12 @@ export default function GameplayPage() {
       }),
     onSuccess: (data) => {
       setResult(data.prediction);
+      setRevealData(
+        data.reveal ||
+          (data.reveal_url
+            ? { reveal_url: data.reveal_url, reveal_duration: data.reveal_duration }
+            : null),
+      );
       setNewAchievements(data.new_achievements || []);
       setPhase("locked");
       setCountdown(3);
@@ -176,6 +184,7 @@ export default function GameplayPage() {
     setPhase("setup");
     setSelected(null);
     setResult(null);
+    setRevealData(null);
     setNewAchievements([]);
     setLockError(null);
     setCountdown(3);
@@ -297,6 +306,7 @@ export default function GameplayPage() {
           <ClipPlayer
             key={clip.id}
             clip={clip}
+            reveal={revealData || round.reveal || null}
             phase={phase}
             resumeKey={resumeKey}
             onSetupEnd={handleSetupEnd}
@@ -428,6 +438,7 @@ export default function GameplayPage() {
             <ResultPanel
               mode={mode}
               clip={clip}
+              reveal={revealData || round.reveal || null}
               result={result}
               session={session}
               newAchievements={newAchievements}

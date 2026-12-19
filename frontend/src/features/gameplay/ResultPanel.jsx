@@ -3,30 +3,31 @@ import { ArrowRight, CheckCircle2, Flame, Play, RotateCcw, Trophy, XCircle } fro
 import { Modal } from "../../components/Modal";
 import { cn, formatScore } from "../../lib/utils";
 
-function ReplayVideo({ clip, onClose }) {
+function ReplayVideo({ clip, reveal, onClose }) {
+  const [stage, setStage] = useState("setup");
+  const src = stage === "reveal" && reveal?.reveal_url ? reveal.reveal_url : clip.setup_url;
+
   return (
     <Modal open onClose={onClose} title="Replay the clip" subtitle="Replays do not affect your score." width="max-w-3xl">
       <div className="aspect-video bg-black">
         <video
-          src={clip.video_url}
-          poster={clip.poster_url}
+          key={`${stage}-${src}`}
+          src={src}
+          poster={stage === "setup" ? clip.poster_url : undefined}
           className="h-full w-full"
           controls
           autoPlay
           playsInline
-          onLoadedMetadata={(event) => {
-            const video = event.currentTarget;
-            try {
-              video.currentTime = clip.start_timestamp;
-            } catch {
-              /* noop */
+          onEnded={() => {
+            if (stage === "setup" && reveal?.reveal_url) {
+              setStage("reveal");
             }
-            video.play().catch(() => {});
           }}
         />
       </div>
       <p className="mt-3 text-xs leading-relaxed text-mute">
-        {clip.title} · {clip.context?.map || "Unknown map"} · Replay from the setup start.
+        {reveal?.title || clip.title || "VCT Round"} · {clip.context?.map || "Unknown map"} ·{" "}
+        {stage === "setup" ? "Playing setup (continues into reveal)." : "Playing reveal."}
       </p>
     </Modal>
   );
@@ -35,6 +36,7 @@ function ReplayVideo({ clip, onClose }) {
 export function ResultPanel({
   mode,
   clip,
+  reveal = null,
   result,
   session,
   newAchievements = [],
@@ -179,7 +181,7 @@ export function ResultPanel({
           </div>
         </div>
       </div>
-      {replayOpen ? <ReplayVideo clip={clip} onClose={() => setReplayOpen(false)} /> : null}
+      {replayOpen ? <ReplayVideo clip={clip} reveal={reveal} onClose={() => setReplayOpen(false)} /> : null}
     </>
   );
 }

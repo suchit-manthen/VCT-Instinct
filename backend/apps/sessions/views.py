@@ -12,6 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.achievements.serializers import UserAchievementSerializer
+from apps.clips.serializers import ClipRevealSerializer
 from apps.predictions.models import Prediction
 from apps.predictions.services import submit_prediction
 from apps.sessions.models import Challenge, ChallengeClip, GameSession, SessionClip
@@ -118,9 +119,15 @@ class PredictionSubmitView(APIView):
         )
         updated = _session_queryset().get(pk=updated.pk)
         payload = serialize_session(updated, SessionDetailSerializer, request)
+        reveal = ClipRevealSerializer(
+            prediction.clip, context={"request": request}
+        ).data
         return Response(
             {
                 "locked": True,
+                "reveal_url": reveal["reveal_url"],
+                "reveal_duration": reveal["reveal_duration"],
+                "reveal": reveal,
                 "prediction": {
                     "selected_answer": prediction.selected_answer,
                     "correct_answer": prediction.clip.correct_answer,

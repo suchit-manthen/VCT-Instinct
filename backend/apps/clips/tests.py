@@ -624,9 +624,12 @@ class RecommendationWorkflowTests(TestCase):
         analysis_services.apply_recommendation(self.clip)
         self.clip.refresh_from_db()
         data = ClipGameplaySerializer(self.clip).data
-        self.assertEqual(data["start_timestamp"], 3.0)
-        self.assertEqual(data["end_timestamp"], 17.0)
-        self.assertEqual(data["prediction_timestamp"], 14.0)
+        self.assertEqual(data["setup_duration"], 11.0)
+        self.assertNotIn("video_url", data)
+        self.assertNotIn("reveal_url", data)
+        self.assertNotIn("start_timestamp", data)
+        self.assertNotIn("prediction_timestamp", data)
+        self.assertNotIn("end_timestamp", data)
         self.assertNotIn("title", data)
 
 

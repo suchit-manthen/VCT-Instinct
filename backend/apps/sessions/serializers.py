@@ -2,7 +2,11 @@ from rest_framework import serializers
 
 from apps.achievements.serializers import UserAchievementSerializer
 from apps.clips.models import Clip
-from apps.clips.serializers import ClipGameplaySerializer, ClipPublicSerializer
+from apps.clips.serializers import (
+    ClipGameplaySerializer,
+    ClipPublicSerializer,
+    ClipRevealSerializer,
+)
 from apps.games.models import GameMode
 from apps.games.serializers import GameModeSessionSerializer
 from apps.sessions.models import Challenge, GameSession, SessionClip
@@ -19,10 +23,11 @@ class PredictionLockedSerializer(serializers.Serializer):
 class SessionRoundSerializer(serializers.ModelSerializer):
     clip = ClipGameplaySerializer(read_only=True)
     prediction = serializers.SerializerMethodField()
+    reveal = serializers.SerializerMethodField()
 
     class Meta:
         model = SessionClip
-        fields = ["order", "clip", "prediction"]
+        fields = ["order", "clip", "prediction", "reveal"]
 
     def get_prediction(self, obj):
         prediction_map = self.context.get("prediction_map", {})
@@ -30,6 +35,12 @@ class SessionRoundSerializer(serializers.ModelSerializer):
         if not prediction:
             return None
         return PredictionLockedSerializer(prediction).data
+
+    def get_reveal(self, obj):
+        prediction_map = self.context.get("prediction_map", {})
+        if obj.clip_id not in prediction_map:
+            return None
+        return ClipRevealSerializer(obj.clip, context=self.context).data
 
 
 class SessionDetailSerializer(serializers.ModelSerializer):

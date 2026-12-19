@@ -3,7 +3,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.clips.models import Clip
-from apps.clips.serializers import ClipPublicSerializer
+from apps.clips.serializers import ClipGameplaySerializer
 from apps.games.models import GameMode
 from apps.games.serializers import GameModePublicSerializer
 from apps.sessions.models import GameSession
@@ -30,10 +30,12 @@ class HomeView(APIView):
             ),
             None,
         )
-        recent_clips = (
-            Clip.objects.filter(is_published=True, deleted_at__isnull=True)
-            .select_related("game_mode")[:4]
-        )
+        published_qs = Clip.objects.filter(
+            is_published=True, deleted_at__isnull=True
+        ).select_related("game_mode")
+        recent_clips = list(
+            published_qs.exclude(setup_asset="").exclude(setup_asset__isnull=True)[:4]
+        ) or list(published_qs[:4])
         challenge = get_featured_challenge(featured_mode) if featured_mode else None
         return Response(
             {
@@ -50,7 +52,7 @@ class HomeView(APIView):
                 ).data
                 if challenge
                 else None,
-                "recent_clips": ClipPublicSerializer(
+                "recent_clips": ClipGameplaySerializer(
                     recent_clips, many=True, context={"request": request}
                 ).data,
                 "stats": community_stats(),

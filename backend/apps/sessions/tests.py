@@ -503,7 +503,7 @@ class SessionStartPresigningTests(APITestCase):
         rounds = response.data["rounds"]
         self.assertEqual(len(rounds), 5)
 
-        video_urls = [round_["clip"]["video_url"] for round_ in rounds]
+        video_urls = [round_["clip"]["setup_url"] for round_ in rounds]
         poster_urls = [round_["clip"]["poster_url"] for round_ in rounds]
 
         self.assertEqual(len(set(video_urls)), 5)
@@ -513,7 +513,7 @@ class SessionStartPresigningTests(APITestCase):
             self.assertIn("account.r2.cloudflarestorage.com", url)
             self.assertNotIn("pub-", url)
 
-        # 5 clips x (video + poster) presigns, all from one boto3 Session.
+        # 5 clips x (setup + poster) presigns, all from one boto3 Session.
         self.assertEqual(session_cls.call_count, 1)
 
     def test_start_response_keys_are_unchanged(self):
@@ -557,11 +557,9 @@ class SessionStartPresigningTests(APITestCase):
             {
                 "id",
                 "game_mode",
-                "video_url",
+                "setup_url",
                 "poster_url",
-                "start_timestamp",
-                "prediction_timestamp",
-                "end_timestamp",
+                "setup_duration",
                 "difficulty",
                 "difficulty_label",
                 "context",
@@ -569,6 +567,7 @@ class SessionStartPresigningTests(APITestCase):
                 "created_at",
             },
         )
+        self.assertIsNone(response.data["rounds"][0]["reveal"])
 
     def test_failed_serialization_does_not_leave_an_in_progress_session(self):
         with override_settings(STORAGES=self.signed_storages()), patch(
@@ -592,3 +591,168 @@ class SessionStartPresigningTests(APITestCase):
             GameSession.objects.filter(status=GameSession.Status.ABANDONED).count(),
             1,
         )
+
+
+class Phase1AntiLeakAndSelectionTests(APITestCase):
+    """A1/A2 opaque split playback and A4 independent Bernoulli(0.5) selection."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.mode = GameMode.objects.create(
+            slug="clutch-or-choke",
+            title="Clutch or Choke?",
+            description="Test mode",
+            is_active=True,
+            is_coming_soon=False,
+            default_rounds=5,
+        )
+        cls.pos_clips = []
+        cls.neg_clips = []
+        # Mirror live 37/21 imbalance
+        for i in range(37):
+            c = Clip.objects.create(
+                title=f"Secret Clutch Win {i}",
+                game_mode=cls.mode,
+                video_asset=f"Clutches/clutch_{i}.mp4",
+                start_timestamp=2.0,
+                prediction_timestamp=10.0,
+                end_timestamp=17.0,
+                correct_answer=Clip.Outcome.POSITIVE,
+                difficulty="medium",
+                context={"map": "Ascent", "players": "1v3", "situation": "1v3 clutch win"},
+                is_published=True,
+            )
+            c.setup_asset = f"clips/{c.id}/setup.mp4"
+            c.reveal_asset = f"clips/{c.id}/reveal.mp4"
+            c.poster = f"clips/{c.id}/poster.jpg"
+            c.save(update_fields=["setup_asset", "reveal_asset", "poster"])
+            cls.pos_clips.append(c)
+
+        for i in range(21):
+            c = Clip.objects.create(
+                title=f"Secret Failed Choke {i}",
+                game_mode=cls.mode,
+                video_asset=f"Failed_Clutches/failed_{i}.mp4",
+                start_timestamp=5.0,
+                prediction_timestamp=14.0,
+                end_timestamp=22.0,
+                correct_answer=Clip.Outcome.NEGATIVE,
+                difficulty="hard",
+                context={"map": "Bind", "players": "1v2", "situation": "failed choke"},
+                is_published=True,
+            )
+            c.setup_asset = f"clips/{c.id}/setup.mp4"
+            c.reveal_asset = f"clips/{c.id}/reveal.mp4"
+            c.poster = f"clips/{c.id}/poster.jpg"
+            c.save(update_fields=["setup_asset", "reveal_asset", "poster"])
+            cls.neg_clips.append(c)
+
+    def test_prelock_payload_has_no_outcome_or_reveal_leaks(self):
+        res = self.client.post(
+            "/api/sessions/start/", {"game_mode": "clutch-or-choke"}, format="json"
+        )
+        self.assertEqual(res.status_code, 201)
+        raw_rounds = str(res.data["rounds"])
+        for forbidden in (
+            "Clutches",
+            "Failed",
+            "cl-",
+            "fa-",
+            "reveal.mp4",
+            "reveal_url",
+            "video_url",
+            "prediction_timestamp",
+            "end_timestamp",
+            "start_timestamp",
+            "correct_answer",
+            "Secret Clutch",
+            "Secret Failed",
+            "situation",
+        ):
+            self.assertNotIn(forbidden, raw_rounds)
+
+        first = res.data["rounds"][0]
+        self.assertIsNone(first["reveal"])
+        self.assertIn(f"/clips/{first['clip']['id']}/setup.mp4", first["clip"]["setup_url"])
+        self.assertIn(f"/clips/{first['clip']['id']}/poster.jpg", first["clip"]["poster_url"])
+
+        # Locking prediction unlocks reveal_url ONLY for the locked clip
+        GameSession.objects.filter(pk=res.data["id"]).update(
+            started_at=timezone.now() - timedelta(seconds=30),
+            last_activity_at=timezone.now() - timedelta(seconds=30),
+        )
+        lock_res = self.client.post(
+            f"/api/sessions/{res.data['id']}/predictions/",
+            {"clip_id": first["clip"]["id"], "selected_answer": "positive"},
+            format="json",
+            HTTP_X_GUEST_TOKEN=res.data["guest_token"],
+        )
+        self.assertEqual(lock_res.status_code, 200, lock_res.data)
+        self.assertIn(
+            f"/clips/{first['clip']['id']}/reveal.mp4", lock_res.data["reveal_url"]
+        )
+        self.assertIsNotNone(lock_res.data["session"]["rounds"][0]["reveal"])
+        self.assertIsNone(lock_res.data["session"]["rounds"][1]["reveal"])
+
+    def test_independent_coin_flip_selection_is_50_50_without_card_counting(self):
+        import random
+        from apps.sessions.services import _select_clips
+
+        rng_state = random.getstate()
+        random.seed(12345)
+        try:
+            all_clips = list(
+                Clip.objects.filter(
+                    game_mode=self.mode, is_published=True, deleted_at__isnull=True
+                )
+            )
+            pos_total = 0
+            total_rounds = 0
+            r5_after_3neg_1pos = []
+            five_same = 0
+
+            with patch("apps.sessions.services.Clip.objects.filter", return_value=all_clips):
+                for _ in range(2000):
+                    picked = _select_clips(self.mode, None, 5)
+                    outcomes = [c.correct_answer == Clip.Outcome.POSITIVE for c in picked]
+                    pos_total += sum(outcomes)
+                    total_rounds += 5
+                    if sum(outcomes[:4]) == 1:
+                        r5_after_3neg_1pos.append(outcomes[4])
+                    if sum(outcomes) in (0, 5):
+                        five_same += 1
+        finally:
+            random.setstate(rng_state)
+
+        always_clutch_acc = pos_total / total_rounds
+        self.assertGreaterEqual(always_clutch_acc, 0.48)
+        self.assertLessEqual(always_clutch_acc, 0.52)
+
+        # Card-counting check: after 3 chokes + 1 clutch, Round 5 must still be ~50%,
+        # never forced to 100% clutch!
+        r5_pos_rate = sum(r5_after_3neg_1pos) / len(r5_after_3neg_1pos)
+        self.assertGreaterEqual(r5_pos_rate, 0.42)
+        self.assertLessEqual(r5_pos_rate, 0.58)
+        # 5-0 and 0-5 runs naturally occur (~6.25% of runs)
+        self.assertGreater(five_same, 50)
+
+    def test_selection_prefers_unseen_clips_for_authenticated_user(self):
+        from apps.sessions.services import _select_clips
+
+        user = User.objects.create_user(username="unseen_tester", password="StrongPass!234")
+        prev_session = GameSession.objects.create(game_mode=self.mode, user=user, total_rounds=2)
+        seen_ids = set()
+        for clip in self.pos_clips[:30] + self.neg_clips[:15]:
+            Prediction.objects.create(
+                user=user,
+                game_session=prev_session,
+                clip=clip,
+                selected_answer=Prediction.Answer.POSITIVE,
+                is_correct=True,
+            )
+            seen_ids.add(clip.id)
+
+        picked = _select_clips(self.mode, None, 5, user=user)
+        # Since 7 unseen pos and 6 unseen neg remain, all 5 picked clips must be unseen!
+        self.assertTrue(all(c.id not in seen_ids for c in picked))
+

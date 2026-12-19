@@ -84,7 +84,12 @@ def _delete_unused_media(entries):
         if not _is_safe_managed_media(name, storage):
             logger.info("Skipping protected/unmanaged clip media during delete: %s", name)
             continue
-        if Clip.objects.filter(Q(video_asset=name) | Q(poster=name)).exists():
+        if Clip.objects.filter(
+            Q(video_asset=name)
+            | Q(poster=name)
+            | Q(setup_asset=name)
+            | Q(reveal_asset=name)
+        ).exists():
             logger.info("Skipping shared clip media during delete: %s", name)
             continue
         try:
@@ -172,6 +177,10 @@ class AdminClipViewSet(viewsets.ModelViewSet):
             media.append((clip.video_asset.name, clip.video_asset.storage))
         if clip.poster:
             media.append((clip.poster.name, clip.poster.storage))
+        if clip.setup_asset:
+            media.append((clip.setup_asset.name, clip.setup_asset.storage))
+        if clip.reveal_asset:
+            media.append((clip.reveal_asset.name, clip.reveal_asset.storage))
 
         clip.delete()
         transaction.on_commit(lambda: _delete_unused_media(media))

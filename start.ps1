@@ -1,4 +1,4 @@
-﻿# VCT Instinct — local launcher
+# VCT Instinct — local launcher
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
