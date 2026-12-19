@@ -1,0 +1,21 @@
+{
+  "clip_id": "vct_01",
+  "title": "SEN vs GX - Champs 2024 - Ascent OT R1",
+  "video_file": "media/vct/clip_01.mp4",
+  "poster_file": "media/vct/poster_01.jpg",
+  "start_timestamp": 10.0,
+  "prediction_timestamp": 45.0,
+  "end_timestamp": 70.0,
+  "correct_answer": "choke",
+  "difficulty": "hard",
+  "context": {
+    "match": "SEN vs GX",
+    "tournament": "VCT Champions 2024",
+    "map": "Ascent",
+    "round": "OT R1",
+    "player": "PlayerX",
+    "situation": "1v3",
+    "kills": 2,
+    "outcome": "failed clutch"
+  }
+}

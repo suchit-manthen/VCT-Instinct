@@ -1,0 +1,211 @@
+yt-dlp commands - VCT Masters/Champions, FAILED 1vN clutch rounds (one clip per match)
+
+  yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*START-END" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/NAME.%(ext)s" "VIDEO_URL"
+
+Needs yt-dlp + ffmpeg on PATH. Run from cmd.exe in the folder where "clips" should appear.
+If YouTube asks to sign in / "confirm you are not a bot", add --cookies-from-browser firefox.
+
+How each command is built:
+- --download-sections "*START-END" -> YouTube timeline cut. START-END = the round window:
+  from 10s before that round's barrier drop to 4s before the next round's barrier drop.
+- -S "res:720" / -f "bv*[height<=720]+ba/b[height<=720]" -> 720p (size management).
+- --force-keyframes-at-cuts -> snap cut to keyframe (slower, cleaner). Drop it to stream copy.
+- --merge-output-format mp4 -> merge video+audio into mp4.
+
+General template:
+yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*START-END" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/NAME.%(ext)s" "VIDEO_URL"
+
+All commands: 29 rows, ordered 1v5 -> 1v2, same order as vct_masters_champions_failed_clutches.csv.
+15 EXACT, 14 ESTIMATE.
+
+================================================================================================================
+
+[01] Masters Reykjavik 2022 GF | LOUD vs OpTic Gaming | Round 10 | 1v5 by crashies (sova) on breeze  [ESTIMATE]
+     4 kills (aspas, saadhak, Sacy, pANcada); died to Less at 0:45
+     Round start ~0:26:14 | clip 0:24:59 -> 0:28:54 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:24:59-0:28:54" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/01_MastersReykjavik20_breeze_R10_crashies_1v5.%(ext)s" "https://www.youtube.com/watch?v=zC6tKlkqRFc"
+     match: https://chiro.gg/results/match?match=85530
+
+[02] Masters Berlin 2021 GF | ENVY vs Gambit Esports | Round 10 | 1v5 by d3ffo (jett) on split  [ESTIMATE]
+     3 kills (yay, FiNESSE, Victor); died to crashies at 1:41
+     Round start ~0:32:15 | clip 0:31:00 -> 0:34:55 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:31:00-0:34:55" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/02_MastersBerlin2021_split_R10_d3ffo_1v5.%(ext)s" "https://www.youtube.com/watch?v=2Gmbc1wdTzM"
+     match: https://chiro.gg/results/match?match=34979
+
+[03] Champions 2023 Upper Final | Paper Rex vs Evil Geniuses | Round 22 | 1v5 by Ethan (skye) on bind  [ESTIMATE - CORRECTED]
+     3 kills (something, Jinggg, mindfreak); died to f0rsakeN at 1:23
+     Round start ~0:57:56 (ESTIMATE) | VOD nvSU17GAMNA is only 55:00 -> corrected clip 0:51:05 -> 0:55:00 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:51:05-0:55:00" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/03_Champions2023_bind_R22_Ethan_1v5.%(ext)s" "https://www.youtube.com/watch?v=nvSU17GAMNA"
+     match: https://chiro.gg/results/match?match=248276
+
+[04] Champions 2022 GF | LOUD vs OpTic Gaming | Round 1 | 1v4 by FiNESSE (killjoy) on ascent  [EXACT]
+     2 kills (Less, saadhak); died to Sacy at 0:47
+     Round start ~0:08:26 | clip 0:08:16 -> 0:09:47 (91s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:08:16-0:09:47" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/04_Champions2022_ascent_R1_FiNESSE_1v4.%(ext)s" "https://www.youtube.com/watch?v=AxUmh9UJ8ZQ"
+     match: https://chiro.gg/results/match?match=130685
+
+[05] Masters Toronto 2025 GF | Paper Rex vs FNATIC | Round 4 | 1v4 by crashies (fade) on lotus  [EXACT]
+     3 kills (f0rsakeN, something, d4v41); died to PatMen at 1:24
+     Round start ~0:09:33 | clip 0:09:23 -> 0:11:30 (127s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:09:23-0:11:30" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/05_MastersToronto2025_lotus_R4_crashies_1v4.%(ext)s" "https://www.youtube.com/watch?v=ZbBXOHsSpR8"
+     match: https://chiro.gg/results/match?match=498628
+
+[06] Masters Copenhagen 2022 GF | Paper Rex vs FunPlus Phoenix | Round 13 | 1v4 by ardiis (jett) on breeze  [ESTIMATE]
+     3 kills (mindfreak, Jinggg, Benkai); died to d4v41 at 1:40
+     Round start ~0:34:17 | clip 0:33:02 -> 0:36:57 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:33:02-0:36:57" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/06_MastersCopenhagen2_breeze_R13_ardiis_1v4.%(ext)s" "https://www.youtube.com/watch?v=6DxmphaaVwM"
+     match: https://chiro.gg/results/match?match=112327
+
+[07] Champions 2025 Lower Final | FNATIC vs KIWOOM DRX | Round 19 | 1v4 by MaKo (omen) on haven  [EXACT]
+     2 kills (Chronicle, kaajak); died to crashies at 1:14
+     Round start ~0:43:34 | clip 0:43:24 -> 0:45:22 (118s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:43:24-0:45:22" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/07_Champions2025_haven_R19_MaKo_1v4.%(ext)s" "https://www.youtube.com/watch?v=ATXoP-Hxffk"
+     match: https://chiro.gg/results/match?match=542279
+
+[08] Champions 2023 Lower Final | Evil Geniuses vs LOUD | Round 15 | 1v4 by cauanzin (skye) on split  [ESTIMATE]
+     3 kills (Boostio, Demon1, Ethan); died to jawgemo at 1:49
+     Round start ~0:37:24 | clip 0:36:09 -> 0:40:04 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:36:09-0:40:04" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/08_Champions2023_split_R15_cauanzin_1v4.%(ext)s" "https://www.youtube.com/watch?v=Rokt3bi5Kpw"
+     match: https://chiro.gg/results/match?match=248283
+
+[09] Champions 2026 GF | LOUD vs Team Vitality | Round 9 | 1v3 by Darker (vyse) on lotus  [EXACT]
+     2 kills (Jamppi, PROFEK); died to Chronicle at 1:44
+     Round start ~1:14:23 | clip 1:14:13 -> 1:16:49 (156s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:14:13-1:16:49" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/09_Champions2026_lotus_R9_Darker_1v3.%(ext)s" "https://www.youtube.com/watch?v=QnBTE-UVpX4"
+     match: https://chiro.gg/results/match?match=754737
+
+[10] Champions 2025 GF | NRG vs FNATIC | Round 13 | 1v3 by s0m (omen) on sunset  [EXACT]
+     2 kills (Boaster, kaajak); died to Alfajer at 1:08
+     Round start ~0:31:27 | clip 0:31:17 -> 0:33:08 (111s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:31:17-0:33:08" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/10_Champions2025_sunset_R13_s0m_1v3.%(ext)s" "https://www.youtube.com/watch?v=ax9WdIO7wtg"
+     match: https://chiro.gg/results/match?match=542272
+
+[11] Champions 2024 GF | EDward Gaming vs Team Heretics | Round 14 | 1v3 by Smoggy (omen) on sunset  [ESTIMATE]
+     2 kills (benjyfishy, RieNs); died to Boo at 1:12
+     Round start ~0:34:11 | clip 0:32:56 -> 0:36:51 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:32:56-0:36:51" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/11_Champions2024_sunset_R14_Smoggy_1v3.%(ext)s" "https://www.youtube.com/watch?v=zyXm4WVowic"
+     match: https://chiro.gg/results/match?match=378829
+
+[12] Champions 2023 GF | Paper Rex vs Evil Geniuses | Round 16 | 1v3 by d4v41 (kayo) on ascent  [ESTIMATE]
+     2 kills (jawgemo, C0M); died to Demon1 at 2:08
+     Round start ~0:40:31 | clip 0:39:16 -> 0:43:11 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:39:16-0:43:11" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/12_Champions2023_ascent_R16_d4v41_1v3.%(ext)s" "https://www.youtube.com/watch?v=9rky71Y29Lo"
+     match: https://chiro.gg/results/match?match=248277
+
+[13] Masters Bangkok 2025 GF | G2 Esports vs T1 | Round 26 | 1v3 by valyn (omen) on split  [EXACT]
+     2 kills (stax, Sylvan); died to Meteor at 1:29
+     Round start ~1:02:57 | clip 1:02:47 -> 1:05:09 (142s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:02:47-1:05:09" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/13_MastersBangkok2025_split_R26_valyn_1v3.%(ext)s" "https://www.youtube.com/watch?v=fg1OJJQMtHg"
+     match: https://chiro.gg/results/match?match=449011
+
+[14] Masters Reykjavik 2021 GF | Sentinels vs FNATIC | Round 24 | 1v3 by doma (skye) on split  [ESTIMATE]
+     2 kills (TenZ, TenZ); died to zombs at 1:17
+     Round start ~0:44:56 | clip 0:43:41 -> 0:47:36 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:43:41-0:47:36" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/14_MastersReykjavik20_split_R24_doma_1v3.%(ext)s" "https://www.youtube.com/watch?v=Mdqiyg7ilA4"
+     match: https://chiro.gg/results/match?match=19089
+
+[15] Champions 2022 Lower Final | OpTic Gaming vs KIWOOM DRX | Round 21 | 1v3 by Victor (phoenix) on haven  [ESTIMATE]
+     2 kills (stax, Rb); died to MaKo at 0:33
+     Round start ~0:53:25 | clip 0:52:10 -> 0:56:05 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:52:10-0:56:05" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/15_Champions2022_haven_R21_Victor_1v3.%(ext)s" "https://www.youtube.com/watch?v=QwivBbafCG8"
+     match: https://chiro.gg/results/match?match=130691
+
+[16] Masters London 2026 Upper Final | EDward Gaming vs Paper Rex | Round 19 | 1v3 by d4v41 (killjoy) on fracture  [EXACT]
+     2 kills (ZmjjKK, nobody); died to CHICHOO at 1:00
+     Round start ~1:36:04 | clip 1:35:54 -> 1:37:50 (116s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:35:54-1:37:50" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/16_MastersLondon2026_fracture_R19_d4v41_1v3.%(ext)s" "https://www.youtube.com/watch?v=-nfe8xeT-ao"
+     match: https://chiro.gg/results/match?match=670470
+
+[17] Masters Santiago 2026 GF | Nongshim RedForce vs Paper Rex | Round 10 | 1v2 by Ivy (viper) on corrode  [EXACT]
+     1 kill (invy); died to Jinggg at 1:46
+     Round start ~0:24:54 | clip 0:24:44 -> 0:28:28 (224s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:24:44-0:28:28" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/17_MastersSantiago202_corrode_R10_Ivy_1v2.%(ext)s" "https://www.youtube.com/watch?v=NR1AEXusjac"
+     match: https://chiro.gg/results/match?match=626544
+
+[18] Masters London 2026 GF | Paper Rex vs LEVIATÁN | Round 17 | 1v2 by Jinggg (sage) on ascent  [EXACT]
+     1 kill (kiNgg); died to Neon at 1:24
+     Round start ~2:43:19 | clip 2:43:09 -> 2:45:24 (135s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*2:43:09-2:45:24" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/18_MastersLondon2026_ascent_R17_Jinggg_1v2.%(ext)s" "https://www.youtube.com/watch?v=yWqPVOvSJPg"
+     match: https://chiro.gg/results/match?match=670471
+
+[19] Masters Madrid 2024 GF | Gen.G vs Sentinels | Round 18 | 1v2 by johnqt (cypher) on split  [EXACT]
+     1 kill (Lakia); died to Meteor at 1:55
+     Round start ~0:39:29 | clip 0:39:19 -> 0:43:22 (243s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:39:19-0:43:22" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/19_MastersMadrid2024_split_R18_johnqt_1v2.%(ext)s" "https://www.youtube.com/watch?v=jT1b923majk"
+     match: https://chiro.gg/results/match?match=312779
+
+[20] Masters Tokyo 2023 GF | FNATIC vs Evil Geniuses | Round 19 | 1v2 by Leo (skye) on bind  [ESTIMATE]
+     1 kill (C0M); died to Ethan at 1:33
+     Round start ~0:48:37 | clip 0:47:22 -> 0:51:17 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:47:22-0:51:17" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/20_MastersTokyo2023_bind_R19_Leo_1v2.%(ext)s" "https://www.youtube.com/watch?v=B10HLHpY1os"
+     match: https://chiro.gg/results/match?match=220448
+
+[21] Champions 2026 Upper Final | Team Vitality vs LOUD | Round 21 | 1v2 by Darker (viper) on lotus  [EXACT]
+     1 kill (Chronicle); died to Jamppi at 1:24
+     Round start ~0:45:46 | clip 0:45:36 -> 0:48:01 (145s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:45:36-0:48:01" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/21_Champions2026_lotus_R21_Darker_1v2.%(ext)s" "https://www.youtube.com/watch?v=lXdvR5iMU3Y"
+     match: https://chiro.gg/results/match?match=754736
+
+[22] Champions 2026 Lower Final | Team Vitality vs 100 Thieves | Round 20 | 1v2 by vora (fade) on summit  [ESTIMATE]
+     1 kill (Jamppi); died to Sayonara at 1:17
+     Round start ~3:21:19 | clip 3:20:04 -> 3:23:59 (235s) | Twitch
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*3:20:04-3:23:59" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/22_Champions2026_summit_R20_vora_1v2.%(ext)s" "https://www.twitch.tv/videos/2902985578"
+     match: https://chiro.gg/results/match?match=754743
+
+[23] Champions 2025 Upper Final | FNATIC vs NRG | Round 15 | 1v2 by crashies (sova) on ascent  [EXACT]
+     1 kill (s0m); died to skuba at 1:54
+     Round start ~0:37:40 | clip 0:37:30 -> 0:40:08 (158s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:37:30-0:40:08" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/23_Champions2025_ascent_R15_crashies_1v2.%(ext)s" "https://www.youtube.com/watch?v=FOatagUO-Z0"
+     match: https://chiro.gg/results/match?match=542270
+
+[24] Champions 2024 Upper Final | EDward Gaming vs LEVIATÁN | Round 16 | 1v2 by kiNgg (viper) on icebox  [ESTIMATE]
+     1 kill (Smoggy); died to CHICHOO at 1:41
+     Round start ~1:18:36 | clip 1:17:21 -> 1:21:16 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:17:21-1:21:16" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/24_Champions2024_icebox_R16_kiNgg_1v2.%(ext)s" "https://www.youtube.com/watch?v=wiNYqa2fZEM"
+     match: https://chiro.gg/results/match?match=378828
+
+[25] Champions 2024 Lower Final | LEVIATÁN vs Team Heretics | Round 18 | 1v2 by aspas (jett) on abyss  [ESTIMATE]
+     1 kill (Wo0t); died to RieNs at 1:10
+     Round start ~0:38:07 | clip 0:36:52 -> 0:40:47 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:36:52-0:40:47" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/25_Champions2024_abyss_R18_aspas_1v2.%(ext)s" "https://www.youtube.com/watch?v=MiCB5-CjUng"
+     match: https://chiro.gg/results/match?match=378836
+
+[26] Champions 2022 Upper Final | LOUD vs OpTic Gaming | Round 15 | 1v2 by Victor (kayo) on ascent  [ESTIMATE]
+     1 kill (aspas); died to Less at 1:35
+     Round start ~0:38:58 | clip 0:37:43 -> 0:41:38 (235s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:37:43-0:41:38" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/26_Champions2022_ascent_R15_Victor_1v2.%(ext)s" "https://www.youtube.com/watch?v=NrtTkUR54uk"
+     match: https://chiro.gg/results/match?match=130684
+
+[27] Masters Santiago 2026 Upper Final | Nongshim RedForce vs NRG | Round 19 | 1v2 by skuba (viper) on abyss  [EXACT]
+     no kills; died to Francis at 1:28
+     Round start ~1:25:35 | clip 1:25:25 -> 1:27:37 (132s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:25:25-1:27:37" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/27_MastersSantiago202_abyss_R19_skuba_1v2.%(ext)s" "https://www.youtube.com/watch?v=zSks_VrlpCE"
+     match: https://chiro.gg/results/match?match=626543
+
+[28] Masters Santiago 2026 Lower Final | NRG vs Paper Rex | Round 15 | 1v2 by Ethan (tejo) on pearl  [EXACT]
+     1 kill (d4v41); died to something at 1:53
+     Round start ~0:31:38 | clip 0:31:28 -> 0:34:04 (156s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0:31:28-0:34:04" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/28_MastersSantiago202_pearl_R15_Ethan_1v2.%(ext)s" "https://www.youtube.com/watch?v=khErde2Dhbg"
+     match: https://chiro.gg/results/match?match=626550
+
+[29] Masters London 2026 Lower Final | EDward Gaming vs LEVIATÁN | Round 17 | 1v2 by Smoggy (phoenix) on pearl  [EXACT]
+     1 kill (spike); died to kiNgg at 1:19
+     Round start ~1:09:50 | clip 1:09:40 -> 1:11:42 (122s) | YouTube
+     yt-dlp -S "res:720" -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*1:09:40-1:11:42" --force-keyframes-at-cuts --merge-output-format mp4 -o "clips/29_MastersLondon2026_pearl_R17_Smoggy_1v2.%(ext)s" "https://www.youtube.com/watch?v=n4jX567C_hw"
+     match: https://chiro.gg/results/match?match=670477
+
+================================================================================================================
+
+Notes:
+- EXACT = Chiro had a per-round VOD offset for that map, so the cut is exactly that round
+  (from 10s before the round's barrier drop to just before the next round's barrier drop).
+- ESTIMATE = Chiro had no round-level sync for that match (its round timestamps only exist for
+  newer maps), so the round start was computed from the map start + round pacing. Expect it to be
+  off by up to ~3-4 min either way: scrub inside the cut, and if the clutch isn't there, re-cut
+  from the same download with the window shifted.
+- Round start = Valorant round number inside that map (1-24, then OT rounds 25+).
+- Files land as clips/NN_Event_Map_R<round>_<player>_<1vN>.mp4
+- The [03] command was corrected after checking live VOD durations: nvSU17GAMNA (PRX vs EG,
+  Champions 2023 Upper Final, Bind) is only 55:00 long, so the old window "*0:56:41-1:00:36" was
+  out of range; fresh corrected window is "*0:51:05-0:55:00".
+- Drop --download-sections "*start-end" to grab the whole map instead.

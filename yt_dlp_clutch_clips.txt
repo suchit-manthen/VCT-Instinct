@@ -1,0 +1,138 @@
+﻿yt-dlp commands - NEW VCT CLUTCH clips (1vN, no 1v1), deduped against the 24 clips already in Clutches/
+Generated from official VCT Twitch channels (global + Americas / Pacific / EMEA + regional languages).
+
+Needs yt-dlp + ffmpeg on PATH. Run from the project root (so "Clutches/" resolves).
+Template:   yt-dlp -f "best[height<=720]/best" -o "Clutches/NAME.%(ext)s" "https://clips.twitch.tv/SLUG"
+After downloading:   python manage.py seed_vct_clips   (then, if wanted, --posters)
+
+Ordering: 22 explicit 1vN first (hardest / most-viewed first), then the strongest clutch/ace clips to fill the set.
+Rows marked [verify 1vN] are "ace/clutch" titled; confirm the last-man situation before publishing.
+==============================================================================================================
+
+# Leo 1v5 Clutch | Global | 21567 views | 2022-08-08 | id 1592480978
+yt-dlp -f "best[height<=720]/best" -o "Clutches/25 - Leo 1v5 Clutch [1v5 clutch] (1592480978).%(ext)s" "https://clips.twitch.tv/KitschyArtisticWeaselJKanStyle-uqCnDY--ULFy_534"
+
+# Sacy 1v4 | Americas | 1798 views | 2022-05-22 | id 2051041754
+yt-dlp -f "best[height<=720]/best" -o "Clutches/26 - Sacy 1v4 [1v4 clutch] (2051041754).%(ext)s" "https://clips.twitch.tv/AmazonianObliqueCormorantGOWSkull-7lQiuFT7UR9E951U"
+
+# 1v4 | Pacific | 1438 views | 2025-04-13 | id 1902465168
+yt-dlp -f "best[height<=720]/best" -o "Clutches/27 - 1v4 [1v4 clutch] (1902465168).%(ext)s" "https://clips.twitch.tv/SullenImportantZebraBuddhaBar-bDbXX_EH3V5tGPaG"
+
+# 1v4 | Pacific | 1199 views | 2025-03-30 | id 4018959870
+yt-dlp -f "best[height<=720]/best" -o "Clutches/28 - 1v4 [1v4 clutch] (4018959870).%(ext)s" "https://clips.twitch.tv/ColdAliveLemurRickroll-kznt2CgLFHKMEKZ2"
+
+# VS stax 1v4 clutch | Pacific | 994 views | 2021-04-08 | id 421138507
+yt-dlp -f "best[height<=720]/best" -o "Clutches/29 - VS stax 1v4 clutch [1v4 clutch] (421138507).%(ext)s" "https://clips.twitch.tv/RoundGorgeousSnailGrammarKing-_XvuREPbGENa7_iT"
+
+# Rb 1vs4 Clutch | Pacific | 867 views | 2021-02-18 | id 2812573724
+yt-dlp -f "best[height<=720]/best" -o "Clutches/30 - Rb 1vs4 Clutch [1v4 clutch] (2812573724).%(ext)s" "https://clips.twitch.tv/ProudZealousDolphinFunRun-uROPZUQ5bXRTF0Ch"
+
+# uNKOE 1v4 | EMEA | 856 views | 2022-01-10 | id 578833201
+yt-dlp -f "best[height<=720]/best" -o "Clutches/31 - uNKOE 1v4 [1v4 clutch] (578833201).%(ext)s" "https://clips.twitch.tv/MuddyGorgeousBisonPanicVis-jD61-EzCtjAqIDgZ"
+
+# KR casters reaction to Marved 1v3 clutch | Pacific | 7503 views | 2022-07-13 | id 3205733841
+yt-dlp -f "best[height<=720]/best" -o "Clutches/32 - KR casters reaction to Marved 1v3 clutch [1v3 clutch] (3205733841).%(ext)s" "https://clips.twitch.tv/StrangePleasantDragonflyKeepo-M1RD7dy7HJquN4iz"
+
+# KR casters reaction to Derke 1v3 clutch | Pacific | 4780 views | 2022-07-14 | id 2747593591
+yt-dlp -f "best[height<=720]/best" -o "Clutches/33 - KR casters reaction to Derke 1v3 clutch [1v3 clutch] (2747593591).%(ext)s" "https://clips.twitch.tv/ElegantPowerfulSandstormPicoMause-tuHxL7dG833IoYHz"
+
+# rb 1v3 clutch | Pacific | 4654 views | 2023-02-18 | id 268672646
+yt-dlp -f "best[height<=720]/best" -o "Clutches/34 - rb 1v3 clutch [1v3 clutch] (268672646).%(ext)s" "https://clips.twitch.tv/HeartlessAgitatedAntelopeAMPTropPunch-A8DjRUMGFqEValdS"
+
+# FENIZ 1V3 | Americas | 4441 views | 2025-08-14 | id 2878091704
+yt-dlp -f "best[height<=720]/best" -o "Clutches/35 - FENIZ 1V3 [1v3 clutch] (2878091704).%(ext)s" "https://clips.twitch.tv/BumblingBoredElephantOhMyDog-LDEWZR4dQEPNCKJU"
+
+# Monyet 1v3 clutch | Pacific | 3721 views | 2025-05-11 | id 2359692662
+yt-dlp -f "best[height<=720]/best" -o "Clutches/36 - Monyet 1v3 clutch [1v3 clutch] (2359692662).%(ext)s" "https://clips.twitch.tv/SaltyFriendlyBulgogiGOWSkull-I3ZQOQTS1JW-2fhn"
+
+# G2 Mixwell 1v3 | EMEA | 2979 views | 2021-07-08 | id 1267034465
+yt-dlp -f "best[height<=720]/best" -o "Clutches/37 - G2 Mixwell 1v3 [1v3 clutch] (1267034465).%(ext)s" "https://clips.twitch.tv/GracefulSmokyHareKappaRoss-Wbt9LvyQojGFIhOT"
+
+# nzr 1v3 | Americas | 942 views | 2021-03-20 | id 1341189659
+yt-dlp -f "best[height<=720]/best" -o "Clutches/38 - nzr 1v3 [1v3 clutch] (1341189659).%(ext)s" "https://clips.twitch.tv/CalmAntsyButterStinkyCheese-WO3i0QG9aZ6Vv0ln"
+
+# sugarz3ro 1v2 moment comment | Global | 27600 views | 2022-04-13 | id 1592610996
+yt-dlp -f "best[height<=720]/best" -o "Clutches/39 - sugarz3ro 1v2 moment comment [1v2 clutch] (1592610996).%(ext)s" "https://clips.twitch.tv/PowerfulEmpathicSparrowKreygasm-62ojvsWA4tpFMC3j"
+
+# sugarz3ro 1v2 | Global | 15467 views | 2022-04-13 | id 1006947265
+yt-dlp -f "best[height<=720]/best" -o "Clutches/40 - sugarz3ro 1v2 [1v2 clutch] (1006947265).%(ext)s" "https://clips.twitch.tv/ExpensiveComfortableSandwichEagleEye-gpg32I-OxLrnbrgK"
+
+# zekken unreal 1v2 | Americas | 9099 views | 2025-04-24 | id 46955051
+yt-dlp -f "best[height<=720]/best" -o "Clutches/41 - zekken unreal 1v2 [1v2 clutch] (46955051).%(ext)s" "https://clips.twitch.tv/BashfulPluckyTaroAMPTropPunch-Lzzk7ULuI7txEEeQ"
+
+# 1v2 from Cryo to finish off the Ace | Americas | 5301 views | 2024-07-18 | id 394916969
+yt-dlp -f "best[height<=720]/best" -o "Clutches/42 - 1v2 from Cryo to finish off the Ace [1v2 clutch] (394916969).%(ext)s" "https://clips.twitch.tv/BluePeppyPrariedogDoritosChip-wYxkfkfMM38ABqUX"
+
+# NRG s0m 1v2 for the ACE | Americas | 5190 views | 2021-11-13 | id 3163604167
+yt-dlp -f "best[height<=720]/best" -o "Clutches/43 - NRG s0m 1v2 for the ACE [1v2 clutch] (3163604167).%(ext)s" "https://clips.twitch.tv/DignifiedOpenBeaverANELE-090_BIt9eR5SInHi"
+
+# ion2x 1v2 | Americas | 4486 views | 2025-10-27 | id 4012972887
+yt-dlp -f "best[height<=720]/best" -o "Clutches/44 - ion2x 1v2 [1v2 clutch] (4012972887).%(ext)s" "https://clips.twitch.tv/CalmAbnegateChickenSoBayed-bYEYan5fYVAZ2-1K"
+
+# 1vs2 monsterclutch | EMEA | 3582 views | 2023-03-27 | id 2805596936
+yt-dlp -f "best[height<=720]/best" -o "Clutches/45 - 1vs2 monsterclutch [1v2 clutch] (2805596936).%(ext)s" "https://clips.twitch.tv/SpikyDependableTigerCorgiDerp-F8H1svXLGZxdhPop"
+
+# NAVI Filu 1v2 Clutch vs. FUT - INSANE Flick | EMEA | 3480 views | 2026-04-10 | id 86200408
+yt-dlp -f "best[height<=720]/best" -o "Clutches/46 - NAVI Filu 1v2 Clutch vs. FUT - INSANE Flick [1v2 clutch] (86200408).%(ext)s" "https://clips.twitch.tv/BoredUnsightlyMushroomImGlitch-QUhkv6awmeDYplLH"
+
+# crashies EASIEST ACE | Global | 84504 views | 2022-09-01 | id 3854630711   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/47 - crashies EASIEST ACE [clutch] (3854630711).%(ext)s" "https://clips.twitch.tv/CrackyMistyPrariedogNotLikeThis-UybbUQI2UI-3Jprp"
+
+# Windows shutting down during a clutch | Global | 72212 views | 2022-05-22 | id 2650034067   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/48 - Windows shutting down during a clutch [clutch] (2650034067).%(ext)s" "https://clips.twitch.tv/HardWanderingMacaroniPicoMause-aVPy_Bt03lPKbmqC"
+
+# VALORANT player hits an insane no-scope ACE | Global | 32831 views | 2021-09-14 | id 1245205621   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/49 - VALORANT player hits an insane no-scope ACE [clutch] (1245205621).%(ext)s" "https://clips.twitch.tv/FrailInnocentLeopardCharlietheUnicorn-XjaOFv_SCw7mgFtU"
+
+# Liquid vs. Fnatic: Split Fnatic Magnum 1 HP Ace | Americas | 31104 views | 2021-04-18 | id 3410175255   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/50 - Liquid vs. Fnatic Split Fnatic Magnum 1 HP Ace [clutch] (3410175255).%(ext)s" "https://clips.twitch.tv/BlindingInquisitiveBottleKappaClaus-rVmqtIrJwmJpflJT"
+
+# Flor ace | EMEA | 27852 views | 2025-01-24 | id 1147076313   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/51 - Flor ace [clutch] (1147076313).%(ext)s" "https://clips.twitch.tv/AgitatedAgitatedApeImGlitch-rQxGzJ4fx_z3gipc"
+
+# vanity knife through wall + clutch | Global | 21331 views | 2021-10-31 | id 244410604   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/52 - vanity knife through wall + clutch [clutch] (244410604).%(ext)s" "https://clips.twitch.tv/ResoluteSillyLobsterOhMyDog-nTuQLacdvWOgAHwV"
+
+# huge kaajak ace | EMEA | 21162 views | 2025-05-02 | id 3865319194   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/53 - huge kaajak ace [clutch] (3865319194).%(ext)s" "https://clips.twitch.tv/ColdBeautifulYakBrainSlug-moYbZscLQVCSnBZU"
+
+# lakia insane clutch | Global | 21052 views | 2021-05-27 | id 3738670257   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/54 - lakia insane clutch [clutch] (3738670257).%(ext)s" "https://clips.twitch.tv/ResoluteAwkwardFennelTBTacoRight-jbh_VYMLUNVi9XPE"
+
+# yay 5 bullet ace | Global | 19591 views | 2022-06-24 | id 1009161298   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/55 - yay 5 bullet ace [clutch] (1009161298).%(ext)s" "https://clips.twitch.tv/HonestNimbleCocoaKreygasm-l7chjs7N3KObL56N"
+
+# Crashies 5HP 5K Clutch | Global | 17713 views | 2021-09-11 | id 658169336   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/56 - Crashies 5HP 5K Clutch [clutch] (658169336).%(ext)s" "https://clips.twitch.tv/SmokySpoopyLEDYouDontSay-1SlwzXdh48q45KXL"
+
+# 100T Asuna Ace Against TSM | EMEA | 17132 views | 2020-12-06 | id 1939011332   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/57 - 100T Asuna Ace Against TSM [clutch] (1939011332).%(ext)s" "https://clips.twitch.tv/EnergeticPoorTortoiseAMPEnergyCherry"
+
+# meteor ace | Global | 15873 views | 2022-08-11 | id 3669913515   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/58 - meteor ace [clutch] (3669913515).%(ext)s" "https://clips.twitch.tv/KnottyImpartialChimpanzeeArgieB8-NG0XqzFEhc7U_1by"
+
+# ZELLSIS ACE | Americas | 15693 views | 2024-06-22 | id 1189488524   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/59 - ZELLSIS ACE [clutch] (1189488524).%(ext)s" "https://clips.twitch.tv/EnticingFamousDadStinkyCheese-HxE0ChUSBQvzZzw9"
+
+# easiest ace of his life | Global | 14453 views | 2022-09-01 | id 3434932654   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/60 - easiest ace of his life [clutch] (3434932654).%(ext)s" "https://clips.twitch.tv/SaltyEvilSkunkJebaited-F6cL2dG1LWYvsVkr"
+
+# forsaken ace | Global | 14443 views | 2022-07-22 | id 773913593   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/61 - forsaken ace [clutch] (773913593).%(ext)s" "https://clips.twitch.tv/TentativeRealPidgeonCorgiDerp-78tT-pxfEn8aEEJb"
+
+# sh1n ace but this time we actually see it | EMEA | 13795 views | 2024-03-01 | id 1764350584   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/62 - sh1n ace but this time we actually see it [clutch] (1764350584).%(ext)s" "https://clips.twitch.tv/NeighborlyGlutenFreeMangoAliens-JTzPjOcOljqeFs02"
+
+# cNed insane ace | Americas | 10394 views | 2021-03-21 | id 2175065836   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/63 - cNed insane ace [clutch] (2175065836).%(ext)s" "https://clips.twitch.tv/PleasantQuaintSandpiperBCWarrior-tPv4akuREePYrB6d"
+
+# Karon Sheriff ace | Pacific | 9460 views | 2024-06-16 | id 143137343   # verify 1vN
+yt-dlp -f "best[height<=720]/best" -o "Clutches/64 - Karon Sheriff ace [clutch] (143137343).%(ext)s" "https://clips.twitch.tv/EvilPolishedDeerJebaited-oUUir_YWqhV-qabE"
+
+==============================================================================================================
+NOTE: Event (Masters/Champions vs regional league) is not exposed by the Twitch clips API.
+These are all official VCT broadcast channels. To prefer a specific event, open the clip page
+and check the stream title/date, or sort vct_clutch_candidates.csv by the created date to match
+a Masters/Champions window.
+
+Full candidate list (91 rows): vct_clutch_candidates.csv
