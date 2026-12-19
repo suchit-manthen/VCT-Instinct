@@ -100,14 +100,18 @@ def _save_vod_cache(cache: Dict[str, dict]) -> None:
 
 
 def fetch_vod_metadata(vod_url: str, *, cookies_from_browser: str | None = None) -> dict:
-    """Fetch VOD id, duration, chapters, and a direct 720p stream URL for peeking."""
+    """Fetch VOD id, duration, chapters, and a direct 720p stream URL for peeking.
+
+    Prefers HLS (m3u8) streams because YouTube frequently returns HTTP 403 when
+    ffmpeg seeks raw HTTPS DASH videoplayback URLs directly.
+    """
     cmd = [
         "yt-dlp",
         "--no-warnings",
         "--skip-download",
         "--dump-single-json",
         "-f",
-        "bv*[height<=720][ext=mp4]/b[height<=720]/bv*[height<=720]/b",
+        "bv*[height<=720][protocol*=m3u8]/b[height<=720][protocol*=m3u8]/bv*[height<=720][ext=mp4]/b[height<=720]/b",
     ]
     if cookies_from_browser:
         cmd += ["--cookies-from-browser", cookies_from_browser]
@@ -135,29 +139,47 @@ def fetch_vod_metadata(vod_url: str, *, cookies_from_browser: str | None = None)
         "duration": float(info.get("duration") or 0),
         "chapters": info.get("chapters") or [],
         "stream_url": stream_url,
+        "http_headers": info.get("http_headers") or {},
     }
 
 
 def _chapter_window_for_map(chapters: list, map_name: str | None, duration: float) -> Optional[Tuple[float, float]]:
+    """Return the gameplay chapter for ``map_name``, ignoring short veto/agent-select chapters."""
     if not chapters or not map_name:
         return None
     target = map_name.strip().lower()
+    matches = []
     for ch in chapters:
         title = str(ch.get("title") or "").lower()
         if target in title:
             st = float(ch.get("start_time") or 0)
             en = float(ch.get("end_time") or duration)
-            if en > st + 60:
-                return (st, min(en, duration))
-    return None
+            span = min(en, duration) - st
+            # A real Valorant map broadcast is at least ~12 minutes (720s);
+            # skip short 60–300s "Agent Select / Map Pick" chapters.
+            if span >= 720:
+                matches.append((span, st, min(en, duration)))
+    if not matches:
+        return None
+    # Prefer the longest matching chapter if multiple exist
+    _, st, en = max(matches, key=lambda item: item[0])
+    return (st, en)
 
 
-def grab_single_frame(stream_url: str, timestamp: float, *, width: int = 1280) -> Optional[np.ndarray]:
+def grab_single_frame(
+    stream_url: str,
+    timestamp: float,
+    *,
+    width: int = 1280,
+    http_headers: Optional[Dict[str, str]] = None,
+) -> Optional[np.ndarray]:
     """Pull one BGR frame from a direct stream URL or local file at ``timestamp``."""
-    cmd = [
-        "ffmpeg",
-        "-v",
-        "error",
+    cmd = ["ffmpeg", "-v", "error"]
+    if http_headers:
+        hdr_str = "".join(f"{k}: {v}\r\n" for k, v in http_headers.items())
+        if hdr_str:
+            cmd += ["-headers", hdr_str]
+    cmd += [
         "-ss",
         f"{max(0.0, timestamp):.2f}",
         "-i",
@@ -241,15 +263,23 @@ def _probe_with_recovery(
     *,
     year: int | None,
     probe_counter: List[int],
+    http_headers: Optional[Dict[str, str]] = None,
 ) -> Optional[ScoreboardRead]:
     """Probe timestamp ``t``; if it hits a desk/pause/ad, nudge nearby to find gameplay."""
     offsets = (0.0, 45.0, -45.0, 120.0, -120.0, 240.0, -240.0)
+    consecutive_empty = 0
     for off in offsets:
         cand = t + off
         if cand < lo or cand > hi:
             continue
-        frame = grab_single_frame(stream_url, cand)
+        frame = grab_single_frame(stream_url, cand, http_headers=http_headers)
         probe_counter[0] += 1
+        if frame is None:
+            consecutive_empty += 1
+            if consecutive_empty >= 3:
+                return None  # Stream unreachable / blocked; fail fast
+            continue
+        consecutive_empty = 0
         sb = read_scoreboard_from_frame(frame, cand, year=year)
         if sb is not None:
             return sb
@@ -291,6 +321,7 @@ def locate_round_in_vod(
 
     vod_id = meta["id"]
     stream_url = meta["stream_url"]
+    http_headers = meta.get("http_headers") or {}
     cache = _load_vod_cache()
     cache_key = f"{vod_id}:{(map_name or 'default').strip().lower()}"
 
@@ -314,13 +345,33 @@ def locate_round_in_vod(
     probes = [0]
     matched: Optional[ScoreboardRead] = None
 
+    # Fast path for early rounds (R1–R3): probe near map start first so we don't
+    # overshoot R1 when it starts right at the &t= map-start timestamp.
+    if target_round <= 3:
+        for early_off in (35.0, 95.0, 170.0, 260.0):
+            cand = lo + early_off
+            if cand >= hi:
+                break
+            frame = grab_single_frame(stream_url, cand, http_headers=http_headers)
+            probes[0] += 1
+            sb = read_scoreboard_from_frame(frame, cand, year=year)
+            if sb is not None:
+                if sb.score_sum == target_sum:
+                    matched = sb
+                    break
+                if sb.score_sum > target_sum:
+                    hi = min(hi, cand)
+                    break
+
     # Binary search on monotonic score_sum = left_score + right_score
     cur_lo, cur_hi = lo, hi
     for _ in range(14):
-        if cur_hi - cur_lo < 20.0:
+        if matched is not None or cur_hi - cur_lo < 20.0:
             break
         mid = (cur_lo + cur_hi) / 2.0
-        sb = _probe_with_recovery(stream_url, mid, cur_lo, cur_hi, year=year, probe_counter=probes)
+        sb = _probe_with_recovery(
+            stream_url, mid, cur_lo, cur_hi, year=year, probe_counter=probes, http_headers=http_headers
+        )
         if sb is None:
             # No scoreboard in this sub-range; tighten slightly from left
             cur_lo = mid
@@ -338,7 +389,7 @@ def locate_round_in_vod(
         mid = (cur_lo + cur_hi) / 2.0
         for off in (0.0, -30.0, 30.0, -60.0, 60.0):
             cand = max(lo, min(hi, mid + off))
-            frame = grab_single_frame(stream_url, cand)
+            frame = grab_single_frame(stream_url, cand, http_headers=http_headers)
             probes[0] += 1
             sb = read_scoreboard_from_frame(frame, cand, year=year)
             if sb and sb.score_sum == target_sum:
@@ -358,7 +409,7 @@ def locate_round_in_vod(
         if t < lo:
             round_start = lo
             break
-        frame = grab_single_frame(stream_url, t)
+        frame = grab_single_frame(stream_url, t, http_headers=http_headers)
         probes[0] += 1
         sb = read_scoreboard_from_frame(frame, t, year=year)
         if sb is None or sb.score_sum < target_sum:
@@ -374,7 +425,7 @@ def locate_round_in_vod(
         if t > hi:
             round_end = hi
             break
-        frame = grab_single_frame(stream_url, t)
+        frame = grab_single_frame(stream_url, t, http_headers=http_headers)
         probes[0] += 1
         sb = read_scoreboard_from_frame(frame, t, year=year)
         if sb is None or sb.score_sum > target_sum:
