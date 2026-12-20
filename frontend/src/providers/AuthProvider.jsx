@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../lib/api";
+import { api, claimGuestSessions } from "../lib/api";
+import { useToast } from "./ToastProvider";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
+  const { push } = useToast();
   const [token, setToken] = useState(() => localStorage.getItem("cc_token"));
 
   const meQuery = useQuery({
@@ -24,14 +26,43 @@ export function AuthProvider({ children }) {
   }, [meQuery.error, queryClient]);
 
   const acceptAuth = useCallback(
-    (payload) => {
+    async (payload) => {
       localStorage.setItem("cc_token", payload.token);
       setToken(payload.token);
       queryClient.setQueryData(["me", payload.token], payload.user);
+
+      // Automatically claim any guest runs played on this browser before login/signup
+      const claim = await claimGuestSessions(payload.token);
+      if (claim.claimedCount > 0) {
+        push({
+          title: "Previous run saved to your account",
+          description: "Your score and stats are now on your profile and today's leaderboard.",
+          tone: "success",
+          duration: 6000,
+        });
+        try {
+          const freshUser = await api("/api/auth/me/", {
+            headers: { Authorization: `Token ${payload.token}` },
+          });
+          queryClient.setQueryData(["me", payload.token], freshUser);
+        } catch {
+          /* keep initial user payload */
+        }
+      } else if (claim.alreadyPlayedToday) {
+        push({
+          title: "You already played today's daily",
+          description: "Keeping your original official score — come back tomorrow for new clips.",
+          tone: "default",
+          duration: 6000,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["daily"] });
       queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
       return payload.user;
     },
-    [queryClient],
+    [queryClient, push],
   );
 
   const login = useCallback(

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { api, ApiError, clearActiveSession, getGuestToken, setActiveSession } from "../lib/api";
+import { api, ApiError, clearActiveSession, getGuestToken, saveGuestDaily, setActiveSession } from "../lib/api";
 import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
 import { cn } from "../lib/utils";
@@ -193,11 +193,14 @@ export default function GameplayPage() {
     setCountdown(3);
     if (isLast) {
       clearActiveSession(sessionId);
+      if (!isAuthenticated && session?.session_type === "daily") {
+        saveGuestDaily(sessionId, true);
+      }
       navigate(`/results/${sessionId}`);
       return;
     }
     setRoundIndex((index) => index + 1);
-  }, [isLast, navigate, sessionId]);
+  }, [isLast, navigate, sessionId, isAuthenticated, session?.session_type]);
 
   // Only clear saved active session on permanent authorization/missing errors, never transient offline errors.
   useEffect(() => {

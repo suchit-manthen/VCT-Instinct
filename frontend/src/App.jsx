@@ -44,8 +44,8 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
+        <ToastProvider>
+          <AuthProvider>
             <ScrollToTop />
             <Suspense fallback={<LoadingState label="Loading view" full />}>
               <Routes>
@@ -65,8 +65,8 @@ export default function App() {
                 <Route path="/session/:sessionId" element={<GameplayPage />} />
               </Routes>
             </Suspense>
-          </ToastProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </ToastProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

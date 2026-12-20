@@ -309,25 +309,37 @@ export default function ResultsPage() {
               </div>
 
               <div className="mt-7 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => startRun.mutate({ slug: mode?.slug || "clutch-or-choke" })}
-                  disabled={startRun.isPending}
-                  className="btn-primary"
-                >
-                  {startRun.isPending ? (
-                    <Spinner className="h-4 w-4" />
-                  ) : (
-                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                  )}
-                  Play again
-                </button>
+                {results.session_type === "daily" ? (
+                  <Link to="/leaderboard" className="btn-primary">
+                    <Trophy className="h-4 w-4" aria-hidden="true" /> Daily leaderboard
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => startRun.mutate({ slug: mode?.slug || "clutch-or-choke" })}
+                    disabled={startRun.isPending}
+                    className="btn-primary"
+                  >
+                    {startRun.isPending ? (
+                      <Spinner className="h-4 w-4" />
+                    ) : (
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                    )}
+                    Play again
+                  </button>
+                )}
                 <button type="button" onClick={() => setShareOpen(true)} className="btn-outline">
                   <Share2 className="h-4 w-4" aria-hidden="true" /> Share result
                 </button>
-                <Link to="/leaderboard" className="btn-ghost">
-                  <Trophy className="h-4 w-4" aria-hidden="true" /> Leaderboard
-                </Link>
+                {results.session_type === "daily" ? (
+                  <Link to="/" className="btn-ghost">
+                    <Home className="h-4 w-4" aria-hidden="true" /> New clips at 00:00 UTC
+                  </Link>
+                ) : (
+                  <Link to="/leaderboard" className="btn-ghost">
+                    <Trophy className="h-4 w-4" aria-hidden="true" /> Leaderboard
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -381,15 +393,25 @@ export default function ResultsPage() {
         {results.is_guest ? (
           <div className="mb-8 flex flex-col justify-between gap-4 rounded-[4px] border border-signal/35 bg-signal/5 p-5 sm:flex-row sm:items-center">
             <div>
-              <p className="text-sm font-bold text-signal">Save your next run to the leaderboard</p>
+              <p className="text-sm font-bold text-signal">
+                {results.session_type === "daily"
+                  ? "Save today's score to your account"
+                  : "Save your next run to the leaderboard"}
+              </p>
               <p className="mt-1 text-xs leading-relaxed text-mute">
-                Guest runs work right away for practice, while signed-in accounts keep permanent XP
-                and rankings.
+                {results.session_type === "daily"
+                  ? "Create an account or sign in and this exact run moves straight into your profile and leaderboard — no replays today."
+                  : "Guest runs work right away for practice, while signed-in accounts keep permanent XP and rankings."}
               </p>
             </div>
-            <Link to="/register" className="btn-primary btn-sm shrink-0">
-              Create account <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link to="/login" state={{ from: `/results/${sessionId}` }} className="btn-outline btn-sm">
+                Sign in
+              </Link>
+              <Link to="/register" state={{ from: `/results/${sessionId}` }} className="btn-primary btn-sm">
+                Create account <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         ) : null}
 

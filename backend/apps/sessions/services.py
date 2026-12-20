@@ -333,3 +333,64 @@ def get_daily_summary(*, mode, request=None, user=None, day=None):
         "user_session": user_session,
         "leaderboard": leaderboard,
     }
+
+
+@transaction.atomic
+def claim_guest_session(*, session_id, guest_token, user):
+    """Attach a guest session (and its completed stats) to an authenticated user.
+
+    Anti-cheese guard for daily runs: if the user already has a non-abandoned
+    daily session on the same UTC date, refuse to replace or duplicate it.
+    """
+    from apps.achievements.services import evaluate_achievements
+    from apps.predictions.services import _update_profile
+
+    session = (
+        GameSession.objects.select_for_update(of=("self",))
+        .select_related("game_mode")
+        .filter(pk=session_id)
+        .first()
+    )
+    if session is None:
+        return None, False, "not_found", []
+
+    if session.user_id is not None:
+        if session.user_id == user.id:
+            return session, False, "already_claimed", []
+        raise PermissionDenied("This session belongs to another player.")
+
+    if not guest_token or session.guest_token_hash != GameSession.hash_guest_token(guest_token):
+        raise PermissionDenied("A valid guest session token is required.")
+
+    if session.session_type == GameSession.SessionType.DAILY:
+        session_day = session.started_at.astimezone(dt_timezone.utc).date()
+        _, start_dt, end_dt = utc_day_bounds(session_day)
+        existing_daily = (
+            GameSession.objects.filter(
+                user=user,
+                game_mode=session.game_mode,
+                session_type=GameSession.SessionType.DAILY,
+                started_at__gte=start_dt,
+                started_at__lt=end_dt,
+            )
+            .exclude(pk=session.pk)
+            .exclude(status=GameSession.Status.ABANDONED)
+            .first()
+        )
+        if existing_daily:
+            return existing_daily, False, "already_played_today", []
+
+    session.user = user
+    session.guest_token_hash = None
+    session.save(update_fields=["user", "guest_token_hash", "last_activity_at"])
+    Prediction.objects.filter(game_session=session).update(user=user)
+
+    new_achievements = []
+    if session.status == GameSession.Status.COMPLETED:
+        profile = user.profile
+        _update_profile(profile, session)
+        profile.refresh_from_db()
+        new_achievements = evaluate_achievements(user)
+
+    logger.info("Claimed guest session %s for user %s (status=%s)", session.id, user.id, session.status)
+    return session, True, "claimed", new_achievements

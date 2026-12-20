@@ -919,4 +919,101 @@ class DailyChallengeAndCrowdSplitTests(APITestCase):
         self.assertEqual(r0_split["clutch_pct"], 50)
         self.assertIsNotNone(results.data["rounds"][1]["crowd_split"])
 
+    def test_guest_daily_claim_moves_score_to_account_and_blocks_replay(self):
+        # 1. Guest starts and completes today's daily run
+        start = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(start.status_code, 201)
+        session_id = start.data["id"]
+        guest_token = start.data["guest_token"]
+
+        session = GameSession.objects.get(pk=session_id)
+        for sc in session.session_clips.select_related("clip").order_by("order"):
+            submit_prediction(
+                session_id=session.id,
+                clip_id=sc.clip_id,
+                selected_answer=sc.clip.correct_answer,
+                enforce_timing=False,
+            )
+        session.refresh_from_db()
+        guest_score = session.total_score
+        self.assertGreater(guest_score, 0)
+
+        # 2. Guest registers a brand-new account and claims the completed daily run
+        user = User.objects.create_user(username="claimed_player", password="StrongPass!234")
+        self._auth(user)
+
+        claim = self.client.post(
+            f"/api/sessions/{session_id}/claim/",
+            {},
+            format="json",
+            HTTP_X_GUEST_TOKEN=guest_token,
+        )
+        self.assertEqual(claim.status_code, 200)
+        self.assertTrue(claim.data["claimed"])
+        self.assertEqual(claim.data["reason"], "claimed")
+
+        # 3. Score/XP moved into profile and user appears on today's daily leaderboard
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.total_xp, guest_score)
+        self.assertEqual(user.profile.games_played, 1)
+        self.assertEqual(user.profile.predictions_made, 5)
+        self.assertEqual(Prediction.objects.filter(game_session=session, user=user).count(), 5)
+
+        summary = self.client.get("/api/daily/")
+        self.assertEqual(summary.data["user_session"]["id"], str(session_id))
+        self.assertEqual(summary.data["leaderboard"][0]["username"], "claimed_player")
+        self.assertEqual(summary.data["leaderboard"][0]["score"], guest_score)
+
+        # 4. Calling POST /api/daily/start/ again returns the claimed completed run (cannot cheese/replay!)
+        retry = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(retry.status_code, 200)
+        self.assertTrue(retry.data["existing"])
+        self.assertEqual(retry.data["id"], str(session_id))
+
+    def test_claim_blocks_cheesing_when_user_already_played_today(self):
+        user = User.objects.create_user(username="no_cheese", password="StrongPass!234")
+        self._auth(user)
+        official = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(official.status_code, 201)
+
+        # Separate guest daily session on the same UTC date
+        self.client.credentials()
+        guest = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(guest.status_code, 201)
+        guest_session = GameSession.objects.get(pk=guest.data["id"])
+        for sc in guest_session.session_clips.select_related("clip").order_by("order"):
+            submit_prediction(
+                session_id=guest_session.id,
+                clip_id=sc.clip_id,
+                selected_answer=sc.clip.correct_answer,
+                enforce_timing=False,
+            )
+
+        # User tries to claim the guest session -> blocked!
+        self._auth(user)
+        claim = self.client.post(
+            f"/api/sessions/{guest.data['id']}/claim/",
+            {},
+            format="json",
+            HTTP_X_GUEST_TOKEN=guest.data["guest_token"],
+        )
+        self.assertEqual(claim.status_code, 200)
+        self.assertFalse(claim.data["claimed"])
+        self.assertEqual(claim.data["reason"], "already_played_today")
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.games_played, 0)
+
+    def test_claim_rejects_wrong_guest_token(self):
+        guest = self.client.post("/api/daily/start/", {}, format="json")
+        user = User.objects.create_user(username="wrong_tok", password="StrongPass!234")
+        self._auth(user)
+        res = self.client.post(
+            f"/api/sessions/{guest.data['id']}/claim/",
+            {},
+            format="json",
+            HTTP_X_GUEST_TOKEN="definitely-wrong-token",
+        )
+        self.assertEqual(res.status_code, 403)
+
+
 

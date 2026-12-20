@@ -165,6 +165,123 @@ export function clearActiveSession(sessionId) {
   }
 }
 
+export function utcTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function guestDailyKey(day = utcTodayKey()) {
+  return `cc_daily_guest_${day}`;
+}
+
+export function saveGuestDaily(sessionId, completed = false) {
+  if (!sessionId) return;
+  try {
+    localStorage.setItem(
+      guestDailyKey(),
+      JSON.stringify({ id: sessionId, completed: Boolean(completed), exp: Date.now() + GUEST_TTL_MS }),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function getGuestDaily() {
+  try {
+    const raw = localStorage.getItem(guestDailyKey());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.id && (!parsed.exp || parsed.exp > Date.now())) {
+      return parsed;
+    }
+    localStorage.removeItem(guestDailyKey());
+  } catch {
+    /* noop */
+  }
+  return null;
+}
+
+export function clearGuestDaily() {
+  try {
+    localStorage.removeItem(guestDailyKey());
+  } catch {
+    /* noop */
+  }
+}
+
+export function removeGuestToken(sessionId) {
+  if (!sessionId) return;
+  const key = guestTokenKey(sessionId);
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* noop */
+  }
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    /* noop */
+  }
+}
+
+export function listGuestTokens() {
+  const found = [];
+  const seen = new Set();
+  const prefix = "cc_guest_";
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const sessionId = key.slice(prefix.length);
+      const token = getGuestToken(sessionId);
+      if (token && !seen.has(sessionId)) {
+        seen.add(sessionId);
+        found.push({ sessionId, token });
+      }
+    }
+  } catch {
+    /* noop */
+  }
+  return found;
+}
+
+export async function claimGuestSessions(authToken) {
+  const tokens = listGuestTokens();
+  if (!tokens.length || !authToken) {
+    return { claimedCount: 0, alreadyPlayedToday: false, sessionId: null };
+  }
+  let claimedCount = 0;
+  let alreadyPlayedToday = false;
+  let lastSessionId = null;
+
+  for (const { sessionId, token } of tokens) {
+    try {
+      const res = await api(`/api/sessions/${sessionId}/claim/`, {
+        method: "POST",
+        headers: { Authorization: `Token ${authToken}` },
+        guestToken: token,
+        body: {},
+      });
+      if (res?.claimed) {
+        claimedCount += 1;
+        lastSessionId = res.session_id || sessionId;
+        removeGuestToken(sessionId);
+        clearActiveSession(sessionId);
+        clearGuestDaily();
+      } else if (res?.reason === "already_played_today") {
+        alreadyPlayedToday = true;
+        removeGuestToken(sessionId);
+        clearActiveSession(sessionId);
+        clearGuestDaily();
+      } else if (res?.reason === "already_claimed" || res?.reason === "not_found") {
+        removeGuestToken(sessionId);
+      }
+    } catch {
+      /* Leave token intact on transient network failure */
+    }
+  }
+  return { claimedCount, alreadyPlayedToday, sessionId: lastSessionId };
+}
+
 export function sessionRequest(sessionId, options = {}) {
   return api(`/api/sessions/${sessionId}/`, {
     guestToken: getGuestToken(sessionId),

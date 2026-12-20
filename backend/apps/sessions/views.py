@@ -28,6 +28,7 @@ from apps.sessions.serializers import (
 )
 from apps.sessions.services import (
     abandon_session,
+    claim_guest_session,
     create_session,
     get_daily_summary,
     session_for_request,
@@ -175,6 +176,37 @@ class AbandonSessionView(APIView):
         session = session_for_request(request, session_id)
         abandon_session(session)
         return Response({"status": session.status})
+
+
+class ClaimSessionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, session_id):
+        guest_token = request.headers.get("X-Guest-Token") or (
+            request.data.get("guest_token") if isinstance(request.data, dict) else None
+        )
+        session, claimed, reason, new_achievements = claim_guest_session(
+            session_id=session_id,
+            guest_token=guest_token,
+            user=request.user,
+        )
+        if reason == "not_found":
+            return Response(
+                {"detail": "Session not found.", "claimed": False, "reason": reason},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                "claimed": claimed,
+                "reason": reason,
+                "session_id": str(session.id) if session else None,
+                "session_status": session.status if session else None,
+                "session_type": session.session_type if session else None,
+                "new_achievements": UserAchievementSerializer(
+                    new_achievements, many=True
+                ).data,
+            }
+        )
 
 
 def _resolve_daily_mode(slug=None):
