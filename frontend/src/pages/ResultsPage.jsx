@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Film,
   Home,
   Image,
   Play,
@@ -417,6 +418,29 @@ export default function ResultsPage() {
           </div>
         ) : null}
 
+        <div className="mb-8 flex flex-col justify-between gap-4 rounded-[4px] border border-brand/40 bg-ink-850 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-brand/45 bg-brand/10 text-brand">
+              <Film className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="display text-2xl text-chalk">Drop an iconic VCT round</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-mute">
+                Think a crazy clutch or choke deserves a spot in a future daily run? Share the
+                match and round — takes 15 seconds, and we verify and trim every clip before it goes
+                live.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuggestOpen(true)}
+            className="btn-primary shrink-0"
+          >
+            Suggest a clip <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <section>
             <div className="mb-4 flex items-baseline justify-between">
@@ -571,21 +595,6 @@ export default function ResultsPage() {
                 View your profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
-
-            <div className="rounded-[4px] border border-line bg-ink-850 p-5">
-              <p className="text-sm font-bold text-chalk">Know an iconic VCT round?</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-mute">
-                Suggest a clutch or choke for a future daily run — we review and trim every round
-                before adding it.
-              </p>
-              <button
-                type="button"
-                onClick={() => setSuggestOpen(true)}
-                className="btn-outline btn-sm mt-4 w-full"
-              >
-                Suggest a clip <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
           </aside>
         </div>
       </div>
