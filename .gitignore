@@ -29,6 +29,7 @@ _vod/
 *.webm
 *.mkv
 *.mov
+*.part
 
 # Local tool caches
 .commandcode/
