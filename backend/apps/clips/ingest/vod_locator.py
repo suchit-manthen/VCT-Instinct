@@ -347,27 +347,52 @@ def locate_round_in_vod(
     probes = [0]
     matched: Optional[ScoreboardRead] = None
 
-    # Fast path for early rounds (R1–R3): probe near map start first so we don't
-    # overshoot R1 when it starts right at the &t= map-start timestamp.
-    if target_round <= 3:
-        for early_off in (35.0, 95.0, 170.0, 260.0):
-            cand = lo + early_off
-            if cand >= hi:
-                break
-            frame = grab_single_frame(stream_url, cand, http_headers=http_headers)
-            probes[0] += 1
-            sb = read_scoreboard_from_frame(frame, cand, year=year)
-            if sb is not None:
-                if sb.score_sum == target_sum:
-                    matched = sb
-                    break
-                if sb.score_sum > target_sum:
-                    hi = min(hi, cand)
-                    break
-
-    # Binary search on monotonic score_sum = left_score + right_score
+    # Map-safe guided search: start from the expected time offset inside THIS map
+    # (~100s per round) and take bounded hops (<= 700s) so we NEVER jump over a
+    # short 16-round map (~28 min) into Map 2 of a multi-map YouTube VOD!
     cur_lo, cur_hi = lo, hi
-    for _ in range(14):
+    best_below: Optional[ScoreboardRead] = None
+    best_above: Optional[ScoreboardRead] = None
+
+    # Seed probe at the expected round offset from map start
+    est = min(hi - 30.0, lo + max(40.0, (target_round - 1) * 95.0))
+    for _ in range(8):
+        if matched is not None or cur_hi - cur_lo < 20.0:
+            break
+        est = max(cur_lo + 10.0, min(cur_hi - 10.0, est))
+        sb = _probe_with_recovery(
+            stream_url, est, cur_lo, cur_hi, year=year, probe_counter=probes, http_headers=http_headers
+        )
+        if sb is None:
+            break
+        # Detect map-reset wrap: we stepped later in time, yet round number DROPPED!
+        if best_below is not None and sb.timestamp > best_below.timestamp and sb.score_sum < best_below.score_sum:
+            cur_hi = min(cur_hi, sb.timestamp - 120.0)
+            est = (best_below.timestamp + cur_hi) / 2.0
+            continue
+        if sb.score_sum == target_sum:
+            matched = sb
+            break
+        if sb.score_sum < target_sum:
+            best_below = sb
+            cur_lo = max(cur_lo, sb.timestamp + 5.0)
+            if best_above is not None:
+                est = (cur_lo + cur_hi) / 2.0
+            else:
+                # Bounded forward step proportional to missing rounds (max +650s)
+                missing = target_sum - sb.score_sum
+                est = sb.timestamp + min(650.0, max(90.0, missing * 95.0))
+        else:
+            best_above = sb
+            cur_hi = min(cur_hi, sb.timestamp - 5.0)
+            if best_below is not None:
+                est = (cur_lo + cur_hi) / 2.0
+            else:
+                overshoot = sb.score_sum - target_sum
+                est = max(cur_lo + 20.0, sb.timestamp - min(650.0, max(90.0, overshoot * 95.0)))
+
+    # Fallback binary search inside the narrowed same-map [cur_lo, cur_hi]
+    for _ in range(10):
         if matched is not None or cur_hi - cur_lo < 20.0:
             break
         mid = (cur_lo + cur_hi) / 2.0
@@ -375,15 +400,19 @@ def locate_round_in_vod(
             stream_url, mid, cur_lo, cur_hi, year=year, probe_counter=probes, http_headers=http_headers
         )
         if sb is None:
-            # No scoreboard in this sub-range; tighten slightly from left
             cur_lo = mid
+            continue
+        if best_below is not None and sb.timestamp > best_below.timestamp and sb.score_sum < best_below.score_sum:
+            cur_hi = min(cur_hi, sb.timestamp - 120.0)
             continue
         if sb.score_sum == target_sum:
             matched = sb
             break
         if sb.score_sum < target_sum:
+            best_below = sb
             cur_lo = max(cur_lo, sb.timestamp + 5.0)
         else:
+            best_above = sb
             cur_hi = min(cur_hi, sb.timestamp - 5.0)
 
     if matched is None:

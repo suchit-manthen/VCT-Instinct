@@ -410,34 +410,56 @@ def propose_trim_from_round_clock(
 
     t_kills = sorted(t0 + float(k) for k in (kill_secs or []) if float(k) >= float(clutch_start_sec))
 
-    # End: ~3.2s after decisive death/final kill (captures round banner, strictly before replay)
+    # End: ~3.6s after decisive death/final kill (captures round banner, strictly before replay)
     end_cap = duration - 0.15
     if first_next_round_t is not None:
         end_cap = min(end_cap, first_next_round_t - 1.5)
-    end_t = min(end_cap, t_cend + 3.2)
+    end_t = min(end_cap, t_cend + 3.6)
 
-    # Pause: right BEFORE the final decisive duel (after the player's hype setup kills!)
+    # Pause: right BEFORE the final decisive duel (strictly AFTER setup kills so
+    # the player sees the clutcher get >= 1 kill before deciding CLUTCH vs CHOKE!)
     if outcome == "positive":
         cand_pause = (t_kills[-1] - 1.8) if t_kills else (t_cend - 3.5)
+        # If there are earlier setup kills before the final kill, ensure pause is after them
+        if len(t_kills) >= 2:
+            prev_k = t_kills[-2]
+            if prev_k < t_kills[-1] - 1.2:
+                cand_pause = max(cand_pause, min(prev_k + 0.7, t_kills[-1] - 1.0))
     else:
         cand_pause = t_cend - 1.8
-        # If the last setup kill happened right before death, pause cleanly after that kill
+        # Pause cleanly after the clutcher's last setup kill, strictly before death
         if t_kills:
             last_k = t_kills[-1]
             if last_k < t_cend - 0.8:
-                cand_pause = max(cand_pause, min(last_k + 0.6, t_cend - 1.2))
+                cand_pause = max(cand_pause, min(last_k + 0.7, t_cend - 1.1))
 
     # Ensure reveal is at least 4.0s (and <= 9.0s)
     pause_t = min(cand_pause, end_t - 4.0)
     if end_t - pause_t > 9.0:
         end_t = pause_t + 8.5
 
-    # Start: ~3.5s before 1vN forms, clamped to [6.0s, 16.0s] setup so it's exciting & passes 5s guard
+    # Start: ~3.5s before 1vN forms, clamped to [6.0s, 16.5s] setup so it's exciting & passes 5s guard
     start_t = max(0.0, t_cstart - 3.5)
     if pause_t - start_t < 6.0:
         start_t = max(0.0, pause_t - 6.5)
     elif pause_t - start_t > 16.5:
         start_t = max(0.0, pause_t - 15.0)
+
+    # Strict action check: for failed clutches with setup kills, ensure at least 1
+    # clutcher kill actually happens inside the visible [start_t, pause_t] window!
+    if outcome == "negative" and t_kills:
+        kills_in_setup = [tk for tk in t_kills if start_t + 0.3 <= tk <= pause_t - 0.3]
+        if not kills_in_setup:
+            # Pull start earlier (up to 20s setup) if the kill was just before start_t
+            last_k = t_kills[-1]
+            if last_k <= pause_t - 0.3 and (pause_t - max(0.0, last_k - 3.0)) <= 20.0:
+                start_t = max(0.0, last_k - 3.0)
+                kills_in_setup = [tk for tk in t_kills if start_t + 0.3 <= tk <= pause_t - 0.3]
+        if not kills_in_setup:
+            raise ClockAnchorError(
+                f"No clutcher kill falls inside setup window [{start_t:.1f}s..{pause_t:.1f}s] "
+                f"(kills at {[round(k, 1) for k in t_kills]})."
+            )
 
     if not (0 <= start_t < pause_t < end_t) or (pause_t - start_t) < 5.0:
         raise ClockAnchorError(
