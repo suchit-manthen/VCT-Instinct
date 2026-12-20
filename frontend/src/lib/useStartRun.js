@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   api,
   ApiError,
+  getAuthToken,
   getGuestDaily,
   getGuestToken,
   saveGuestDaily,
@@ -18,7 +19,7 @@ export function useStartDaily(defaultSlug = "clutch-or-choke") {
   return useMutation({
     mutationFn: async (opts = {}) => {
       const slug = typeof opts === "string" ? opts : opts.slug || defaultSlug;
-      const isGuest = !localStorage.getItem("cc_token");
+      const isGuest = !getAuthToken();
       if (isGuest) {
         const saved = getGuestDaily();
         if (saved?.id && getGuestToken(saved.id)) {

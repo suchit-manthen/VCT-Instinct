@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, claimGuestSessions } from "../lib/api";
+import { api, claimGuestSessions, clearAuthToken, getAuthToken, saveAuthToken } from "../lib/api";
 import { useToast } from "./ToastProvider";
 
 const AuthContext = createContext(null);
@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const { push } = useToast();
-  const [token, setToken] = useState(() => localStorage.getItem("cc_token"));
+  const [token, setToken] = useState(() => getAuthToken());
 
   const meQuery = useQuery({
     queryKey: ["me", token],
@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (meQuery.error?.status === 401) {
-      localStorage.removeItem("cc_token");
+      clearAuthToken();
       setToken(null);
       queryClient.removeQueries({ queryKey: ["me"] });
     }
@@ -27,7 +27,7 @@ export function AuthProvider({ children }) {
 
   const acceptAuth = useCallback(
     async (payload) => {
-      localStorage.setItem("cc_token", payload.token);
+      saveAuthToken(payload.token);
       setToken(payload.token);
       queryClient.setQueryData(["me", payload.token], payload.user);
 
@@ -93,7 +93,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Clearing the local token is the source of truth for this client.
     }
-    localStorage.removeItem("cc_token");
+    clearAuthToken();
     setToken(null);
     queryClient.removeQueries({ queryKey: ["me"] });
     queryClient.invalidateQueries({ queryKey: ["leaderboard"] });

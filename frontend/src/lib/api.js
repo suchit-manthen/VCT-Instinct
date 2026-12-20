@@ -1,5 +1,8 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const GUEST_TTL_MS = 24 * 60 * 60 * 1000;
+const AUTH_IDLE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const AUTH_TOKEN_KEY = "cc_token";
+const AUTH_EXP_KEY = "cc_token_exp";
 const ACTIVE_SESSION_KEY = "cc_active_session";
 
 export class ApiError extends Error {
@@ -11,8 +14,48 @@ export class ApiError extends Error {
   }
 }
 
+export function clearAuthToken() {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_EXP_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function saveAuthToken(token) {
+  if (!token) return;
+  try {
+    localStorage.setItem(AUTH_TOKEN_KEY, token);
+    localStorage.setItem(AUTH_EXP_KEY, String(Date.now() + AUTH_IDLE_TTL_MS));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function getAuthToken() {
+  try {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (!token) return null;
+    const rawExp = localStorage.getItem(AUTH_EXP_KEY);
+    const now = Date.now();
+    if (rawExp) {
+      const exp = Number(rawExp);
+      if (Number.isFinite(exp) && now > exp) {
+        clearAuthToken();
+        return null;
+      }
+    }
+    // Sliding 7-day idle expiry: visiting within a week refreshes the window.
+    localStorage.setItem(AUTH_EXP_KEY, String(now + AUTH_IDLE_TTL_MS));
+    return token;
+  } catch {
+    return null;
+  }
+}
+
 function authHeaders() {
-  const token = localStorage.getItem("cc_token");
+  const token = getAuthToken();
   return token ? { Authorization: `Token ${token}` } : {};
 }
 
