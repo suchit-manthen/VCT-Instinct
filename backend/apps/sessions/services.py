@@ -1,5 +1,6 @@
 import logging
 import random
+from datetime import datetime, time, timedelta, timezone as dt_timezone
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -7,6 +8,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from apps.clips.models import Clip
+from apps.common.serializers import absolute_file_url
 from apps.predictions.models import Prediction
 from apps.sessions.models import Challenge, GameSession, SessionClip
 
@@ -158,3 +160,176 @@ def get_featured_challenge(mode=None):
         if challenge.is_live and (mode is None or challenge.game_mode_id == mode.id):
             return challenge
     return None
+
+
+def utc_day_bounds(day=None):
+    """Return (date, start_dt, end_dt) in UTC for a given date (defaults to today)."""
+    target_day = day or timezone.now().astimezone(dt_timezone.utc).date()
+    start_dt = datetime.combine(target_day, time.min, tzinfo=dt_timezone.utc)
+    end_dt = start_dt + timedelta(days=1)
+    return target_day, start_dt, end_dt
+
+
+def _select_daily_clips(mode, day):
+    """Deterministic clip selection shared by every player for a UTC date."""
+    rounds = max(1, min(mode.default_rounds, 20))
+    clips = list(
+        Clip.objects.filter(
+            game_mode=mode, is_published=True, deleted_at__isnull=True
+        ).order_by("id")
+    )
+    if len(clips) < rounds:
+        raise ValueError(
+            f"{mode.title} needs {rounds} published clips before the daily challenge can start."
+        )
+
+    split_clips = [c for c in clips if c.setup_asset and c.reveal_asset]
+    if len(split_clips) >= rounds:
+        clips = split_clips
+
+    rng = random.Random(f"vct-instinct-daily:{mode.slug}:{day.isoformat()}")
+    pos_pool = [c for c in clips if c.correct_answer == Clip.Outcome.POSITIVE]
+    neg_pool = [c for c in clips if c.correct_answer == Clip.Outcome.NEGATIVE]
+    rng.shuffle(pos_pool)
+    rng.shuffle(neg_pool)
+
+    selected = []
+    for _ in range(rounds):
+        if pos_pool and neg_pool:
+            bucket = pos_pool if rng.random() < 0.5 else neg_pool
+        elif pos_pool:
+            bucket = pos_pool
+        else:
+            bucket = neg_pool
+        selected.append(bucket.pop(0))
+    return selected
+
+
+@transaction.atomic
+def start_daily_session(*, mode, user=None, day=None):
+    """Start today's deterministic daily challenge.
+
+    Signed-in players get one official daily run per UTC date: calling this
+    again returns their existing in-progress or completed session instead of
+    creating a fresh attempt. Guests can play today's exact clips with a token.
+    """
+    target_day, start_dt, end_dt = utc_day_bounds(day)
+    if user and user.is_authenticated:
+        existing = (
+            GameSession.objects.filter(
+                user=user,
+                game_mode=mode,
+                session_type=GameSession.SessionType.DAILY,
+                started_at__gte=start_dt,
+                started_at__lt=end_dt,
+            )
+            .exclude(status=GameSession.Status.ABANDONED)
+            .order_by("-started_at")
+            .first()
+        )
+        if existing:
+            return existing, None, False
+
+    clips = _select_daily_clips(mode, target_day)
+    scoring = _merge_scoring(mode, None)
+
+    guest_token = None
+    guest_hash = None
+    if not user or not user.is_authenticated:
+        guest_token, guest_hash = GameSession.create_guest_token()
+        user = None
+
+    session = GameSession.objects.create(
+        user=user,
+        guest_token_hash=guest_hash,
+        game_mode=mode,
+        session_type=GameSession.SessionType.DAILY,
+        total_rounds=len(clips),
+        scoring_config=scoring,
+    )
+    SessionClip.objects.bulk_create(
+        [
+            SessionClip(session=session, clip=clip, order=index + 1)
+            for index, clip in enumerate(clips)
+        ]
+    )
+    logger.info("Created daily session %s (%s) with %s rounds", session.id, target_day, len(clips))
+    return session, guest_token, True
+
+
+def get_daily_summary(*, mode, request=None, user=None, day=None):
+    """Public daily challenge metadata + top 10 standings for the UTC date."""
+    target_day, start_dt, end_dt = utc_day_bounds(day)
+    rounds = max(1, min(mode.default_rounds, 20))
+    user_session = None
+    if user and getattr(user, "is_authenticated", False):
+        session = (
+            GameSession.objects.filter(
+                user=user,
+                game_mode=mode,
+                session_type=GameSession.SessionType.DAILY,
+                started_at__gte=start_dt,
+                started_at__lt=end_dt,
+            )
+            .exclude(status=GameSession.Status.ABANDONED)
+            .order_by("-started_at")
+            .first()
+        )
+        if session:
+            user_session = {
+                "id": str(session.id),
+                "status": session.status,
+                "total_score": session.total_score,
+                "correct_predictions": session.correct_predictions,
+                "total_rounds": session.total_rounds,
+                "answered_count": session.answered_count,
+                "accuracy": session.accuracy,
+                "rating": session.rating,
+            }
+
+    top_sessions = (
+        GameSession.objects.filter(
+            game_mode=mode,
+            session_type=GameSession.SessionType.DAILY,
+            status=GameSession.Status.COMPLETED,
+            user__isnull=False,
+            started_at__gte=start_dt,
+            started_at__lt=end_dt,
+        )
+        .select_related("user", "user__profile")
+        .order_by("-total_score", "-correct_predictions", "completed_at")[:10]
+    )
+
+    class _Ctx:
+        def __init__(self, req):
+            self.context = {"request": req}
+
+    serializer_stub = _Ctx(request)
+    current_uid = user.id if user and getattr(user, "is_authenticated", False) else None
+    leaderboard = []
+    for index, entry in enumerate(top_sessions, start=1):
+        profile = getattr(entry.user, "profile", None)
+        leaderboard.append(
+            {
+                "rank": index,
+                "username": entry.user.username,
+                "display_name": profile.name if profile else entry.user.username,
+                "avatar_url": absolute_file_url(serializer_stub, profile.avatar) if profile else None,
+                "score": entry.total_score,
+                "correct_predictions": entry.correct_predictions,
+                "total_rounds": entry.total_rounds,
+                "accuracy": entry.accuracy,
+                "best_streak": entry.best_streak,
+                "is_current_user": current_uid == entry.user_id,
+            }
+        )
+
+    return {
+        "date": target_day.isoformat(),
+        "next_reset_at": end_dt.isoformat(),
+        "rounds": rounds,
+        "mode_slug": mode.slug,
+        "mode_title": mode.title,
+        "user_session": user_session,
+        "leaderboard": leaderboard,
+    }

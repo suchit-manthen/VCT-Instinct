@@ -58,7 +58,11 @@ export async function createResultCard(results) {
   ctx.fillText("INSTINCT", 104, 56);
   ctx.fillStyle = "#9BA8B5";
   ctx.font = "600 14px Manrope, sans-serif";
-  ctx.fillText(`·  ${mode.title || "Clutch or Choke?"}`, 226, 55);
+  const modeLabel =
+    results.session_type === "daily"
+      ? `Daily Challenge · ${mode.title || "Clutch or Choke?"}`
+      : mode.title || "Clutch or Choke?";
+  ctx.fillText(`·  ${modeLabel}`, 226, 55);
 
   // Date & player (right header)
   ctx.textAlign = "right";
@@ -248,5 +252,9 @@ export function resultShareText(results) {
         Math.max(0, total - (results.correct_predictions || 0)),
       )}`;
   const url = typeof window !== "undefined" ? window.location.origin : "";
-  return `VCT Instinct — Clutch or Choke?\n${grid}  ${results.correct_predictions}/${total} (${results.total_score} pts · ${results.rating})\n${url}`.trim();
+  const title =
+    results.session_type === "daily"
+      ? "VCT Instinct — Daily Challenge"
+      : "VCT Instinct — Clutch or Choke?";
+  return `${title}\n${grid}  ${results.correct_predictions}/${total} (${results.total_score} pts · ${results.rating})\n${url}`.trim();
 }

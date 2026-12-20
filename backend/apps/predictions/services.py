@@ -1,6 +1,7 @@
 import logging
 
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -185,3 +186,46 @@ def submit_prediction(*, session_id, clip_id, selected_answer, enforce_timing=Tr
         base_points + bonus_points,
     )
     return prediction, session, new_achievements
+
+
+def get_crowd_splits(clip_ids):
+    """Aggregate crowd prediction percentages keyed by clip_id.
+
+    Returned strictly post-lock (prediction response and completed results)
+    so pre-lock payloads never reveal outcome hints or database counts.
+    """
+    ids = list(dict.fromkeys(clip_ids or []))
+    if not ids:
+        return {}
+    rows = (
+        Prediction.objects.filter(clip_id__in=ids)
+        .values("clip_id", "selected_answer", "is_correct")
+        .annotate(count=Count("id"))
+    )
+    buckets = {}
+    for row in rows:
+        cid = row["clip_id"]
+        bucket = buckets.setdefault(cid, {"positive": 0, "negative": 0, "correct": 0})
+        count = int(row["count"] or 0)
+        if row["selected_answer"] == "positive":
+            bucket["positive"] += count
+        elif row["selected_answer"] == "negative":
+            bucket["negative"] += count
+        if row["is_correct"]:
+            bucket["correct"] += count
+
+    splits = {}
+    for cid, bucket in buckets.items():
+        total = bucket["positive"] + bucket["negative"]
+        if total <= 0:
+            continue
+        clutch_pct = round((bucket["positive"] / total) * 100)
+        choke_pct = 100 - clutch_pct
+        correct_pct = round((bucket["correct"] / total) * 100)
+        splits[cid] = {
+            "total": total,
+            "clutch_pct": clutch_pct,
+            "choke_pct": choke_pct,
+            "correct_pct": correct_pct,
+        }
+    return splits

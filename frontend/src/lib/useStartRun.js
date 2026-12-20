@@ -34,3 +34,35 @@ export function useStartRun(defaultSlug = "clutch-or-choke") {
     },
   });
 }
+
+export function useStartDaily(defaultSlug = "clutch-or-choke") {
+  const navigate = useNavigate();
+  const { push } = useToast();
+
+  return useMutation({
+    mutationFn: (opts = {}) => {
+      const slug = typeof opts === "string" ? opts : opts.slug || defaultSlug;
+      return api("/api/daily/start/", {
+        method: "POST",
+        body: { game_mode: slug },
+      });
+    },
+    onSuccess: (session) => {
+      if (session.guest_token) saveGuestToken(session.id, session.guest_token);
+      if (session.status === "completed") {
+        navigate(`/results/${session.id}`);
+        return;
+      }
+      setActiveSession(session.id);
+      navigate(`/session/${session.id}`);
+    },
+    onError: (error) => {
+      push({
+        title: "Could not start daily challenge",
+        description:
+          error instanceof ApiError ? error.message : "Please try again in a moment.",
+        tone: "error",
+      });
+    },
+  });
+}

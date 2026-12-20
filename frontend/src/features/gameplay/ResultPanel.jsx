@@ -108,6 +108,7 @@ export function ResultPanel({
   clip,
   reveal = null,
   result,
+  crowdSplit = null,
   session,
   newAchievements = [],
   onNext,
@@ -209,6 +210,47 @@ export function ResultPanel({
               </span>
             </div>
           </div>
+
+          {crowdSplit ? (
+            <div className="mt-4 border-t border-line pt-3.5">
+              {crowdSplit.total <= 1 ? (
+                <p className="text-xs text-mute">You&apos;re the first to call this round.</p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-clutch">
+                      {mode?.positive_label || "CLUTCH"}{" "}
+                      <span className="font-mono tabular-nums">{crowdSplit.clutch_pct}%</span>
+                    </span>
+                    <span className="text-mute">
+                      <span className="font-mono font-bold tabular-nums text-chalk">
+                        {crowdSplit.correct_pct}%
+                      </span>{" "}
+                      got it right
+                    </span>
+                    <span className="font-semibold text-brand">
+                      <span className="font-mono tabular-nums">{crowdSplit.choke_pct}%</span>{" "}
+                      {mode?.negative_label || "CHOKE"}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-[2px] bg-ink-800"
+                    role="img"
+                    aria-label={`${crowdSplit.clutch_pct}% called ${mode?.positive_label || "Clutch"}, ${crowdSplit.choke_pct}% called ${mode?.negative_label || "Choke"}`}
+                  >
+                    <div
+                      className="h-full bg-clutch transition-all duration-300"
+                      style={{ width: `${crowdSplit.clutch_pct}%` }}
+                    />
+                    <div
+                      className="h-full bg-brand transition-all duration-300"
+                      style={{ width: `${crowdSplit.choke_pct}%` }}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
 
           {((session?.current_streak || 0) >= 2 || newAchievements.length > 0) ? (
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5 text-xs">

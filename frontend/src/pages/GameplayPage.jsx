@@ -32,6 +32,7 @@ export default function GameplayPage() {
   const [selected, setSelected] = useState(null);
   const [result, setResult] = useState(null);
   const [revealData, setRevealData] = useState(null);
+  const [crowdSplit, setCrowdSplit] = useState(null);
   const [countdown, setCountdown] = useState(3);
   const [resumeKey, setResumeKey] = useState(0);
   const [replaySetupKey, setReplaySetupKey] = useState(0);
@@ -99,6 +100,7 @@ export default function GameplayPage() {
     setSelected(null);
     setResult(null);
     setRevealData(null);
+    setCrowdSplit(null);
     setNewAchievements([]);
     setLockError(null);
     setCountdown(3);
@@ -116,6 +118,7 @@ export default function GameplayPage() {
       }),
     onSuccess: (data) => {
       setResult(data.prediction);
+      setCrowdSplit(data.crowd_split || null);
       setRevealData(
         data.reveal ||
           (data.reveal_url
@@ -184,6 +187,7 @@ export default function GameplayPage() {
     setSelected(null);
     setResult(null);
     setRevealData(null);
+    setCrowdSplit(null);
     setNewAchievements([]);
     setLockError(null);
     setCountdown(3);
@@ -309,6 +313,7 @@ export default function GameplayPage() {
         onExit={() => setExitOpen(true)}
         isGuest={!isAuthenticated}
         username={user?.username}
+        sessionType={session.session_type}
       />
 
       <main
@@ -386,6 +391,7 @@ export default function GameplayPage() {
               clip={clip}
               reveal={revealData || round.reveal || null}
               result={result}
+              crowdSplit={crowdSplit}
               session={session}
               newAchievements={newAchievements}
               onNext={handleNext}

@@ -103,10 +103,11 @@ class SessionDetailSerializer(serializers.ModelSerializer):
 class ResultRoundSerializer(serializers.ModelSerializer):
     clip = ClipPublicSerializer(read_only=True)
     prediction = serializers.SerializerMethodField()
+    crowd_split = serializers.SerializerMethodField()
 
     class Meta:
         model = SessionClip
-        fields = ["order", "clip", "prediction"]
+        fields = ["order", "clip", "prediction", "crowd_split"]
 
     def get_prediction(self, obj):
         prediction_map = self.context.get("prediction_map", {})
@@ -121,6 +122,10 @@ class ResultRoundSerializer(serializers.ModelSerializer):
             "bonus_points": prediction.bonus_points,
             "submitted_at": prediction.submitted_at,
         }
+
+    def get_crowd_split(self, obj):
+        crowd_split_map = self.context.get("crowd_split_map", {})
+        return crowd_split_map.get(obj.clip_id)
 
 
 class SessionResultsSerializer(SessionDetailSerializer):

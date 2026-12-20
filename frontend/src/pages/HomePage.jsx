@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowRight, Pause, Play, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, CalendarDays, Pause, Play, RotateCcw, Trophy } from "lucide-react";
 import { api, getActiveSession } from "../lib/api";
-import { useStartRun } from "../lib/useStartRun";
+import { useStartDaily, useStartRun } from "../lib/useStartRun";
 import { Avatar } from "../components/Avatar";
 import { ErrorState, Spinner } from "../components/States";
 import { formatNumber } from "../lib/utils";
@@ -15,9 +15,28 @@ const howItWorks = [
   { label: "See the reveal", detail: "Watch the ending live and share your scorecard." },
 ];
 
+function formatResetCountdown(iso) {
+  if (!iso) return "";
+  const ms = Math.max(0, new Date(iso).getTime() - Date.now());
+  const totalMins = Math.floor(ms / 60000);
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return `${hours}h ${mins}m`;
+}
+
+function formatDailyDate(dateStr) {
+  if (!dateStr) return "Today";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${dateStr}T00:00:00Z`));
+}
+
 export default function HomePage() {
   usePageTitle();
   const startRun = useStartRun();
+  const startDaily = useStartDaily();
   const videoRef = useRef(null);
   const [previewPaused, setPreviewPaused] = useState(false);
   const activeSessionId = getActiveSession();
@@ -26,6 +45,11 @@ export default function HomePage() {
     queryKey: ["home"],
     queryFn: () => api("/api/home/"),
     staleTime: 60_000,
+  });
+  const dailyQuery = useQuery({
+    queryKey: ["daily"],
+    queryFn: () => api("/api/daily/"),
+    staleTime: 30_000,
   });
   const weeklyBoardQuery = useQuery({
     queryKey: ["leaderboard", "weekly", "score"],
@@ -36,6 +60,9 @@ export default function HomePage() {
   const home = homeQuery.data;
   const mode = home?.featured_mode;
   const previewClip = home?.recent_clips?.[0];
+  const daily = dailyQuery.data;
+  const dailySession = daily?.user_session;
+  const dailyTop = daily?.leaderboard?.slice(0, 3) || [];
   const weeklyLeaders = weeklyBoardQuery.data?.entries?.slice(0, 5) || [];
   const roundsPerRun = mode?.default_rounds || 5;
 
@@ -186,6 +213,109 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {daily ? (
+        <section className="border-b border-line bg-ink-950/75">
+          <div className="site-container py-8 sm:py-10">
+            <div className="grid gap-6 rounded-[4px] border border-signal/35 bg-ink-850 p-5 sm:p-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-10">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-signal/40 bg-signal/10 px-2.5 py-0.5 text-xs font-bold text-signal">
+                    <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                    {formatDailyDate(daily.date)}
+                  </span>
+                  <span className="text-xs text-mute">
+                    Resets in{" "}
+                    <span className="font-mono tabular-nums text-chalk">
+                      {formatResetCountdown(daily.next_reset_at)}
+                    </span>
+                  </span>
+                </div>
+                <h2 className="mt-3 display text-3xl text-chalk sm:text-4xl">Daily challenge</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-mute">
+                  Same <span className="font-mono tabular-nums text-chalk">{daily.rounds}</span>{" "}
+                  rounds for every player today. Compare your read on the daily board.
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  {dailySession?.status === "completed" ? (
+                    <Link to={`/results/${dailySession.id}`} className="btn-primary btn-sm">
+                      View daily score (
+                      <span className="font-mono tabular-nums">
+                        {formatNumber(dailySession.total_score)}
+                      </span>{" "}
+                      pts)
+                    </Link>
+                  ) : dailySession?.status === "in_progress" ? (
+                    <Link to={`/session/${dailySession.id}`} className="btn-primary btn-sm">
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Resume daily (
+                      <span className="font-mono tabular-nums">
+                        {dailySession.answered_count}/{dailySession.total_rounds}
+                      </span>
+                      )
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startDaily.mutate({ slug: daily.mode_slug })}
+                      disabled={startDaily.isPending}
+                      className="btn-primary btn-sm"
+                    >
+                      {startDaily.isPending ? (
+                        <Spinner className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      )}
+                      Play today&apos;s daily
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-[4px] border border-line bg-ink-900/70 p-4">
+                <p className="text-xs font-bold text-chalk">Today&apos;s top reads</p>
+                {dailyTop.length ? (
+                  <ol className="mt-3 divide-y divide-line/60">
+                    {dailyTop.map((entry) => (
+                      <li
+                        key={`${entry.rank}-${entry.username}`}
+                        className="flex items-center justify-between gap-3 py-2 text-xs"
+                      >
+                        <Link
+                          to={`/profile/${entry.username}`}
+                          className="flex min-w-0 items-center gap-2 hover:text-brand"
+                        >
+                          <span
+                            className={
+                              entry.rank === 1
+                                ? "font-mono font-bold tabular-nums text-signal"
+                                : "font-mono tabular-nums text-mute"
+                            }
+                          >
+                            #{entry.rank}
+                          </span>
+                          <span className="truncate font-semibold text-chalk">
+                            {entry.display_name || entry.username}
+                          </span>
+                        </Link>
+                        <span className="shrink-0 font-mono font-bold tabular-nums text-chalk">
+                          {formatNumber(entry.score)}{" "}
+                          <span className="font-sans font-normal text-mute">pts</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-2 text-xs text-mute">
+                    No completed daily runs yet today. Set the score to beat.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="bg-ink-950/60">
         <div className="site-container grid gap-8 py-12 sm:py-16 lg:grid-cols-[0.75fr_1.45fr] lg:items-start lg:gap-12">

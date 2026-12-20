@@ -761,3 +761,162 @@ class Phase1AntiLeakAndSelectionTests(APITestCase):
         # Since 7 unseen pos and 6 unseen neg remain, all 5 picked clips must be unseen!
         self.assertTrue(all(c.id not in seen_ids for c in picked))
 
+
+class DailyChallengeAndCrowdSplitTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.mode = GameMode.objects.create(
+            slug="clutch-or-choke",
+            title="Clutch or Choke?",
+            description="Test mode",
+            question="WHAT HAPPENS NEXT?",
+            positive_label="CLUTCH",
+            negative_label="CHOKE",
+            difficulty="medium",
+            is_active=True,
+            is_coming_soon=False,
+            default_rounds=5,
+        )
+        cls.clips = []
+        for idx in range(12):
+            cls.clips.append(
+                Clip.objects.create(
+                    title=f"Daily clip {idx + 1}",
+                    game_mode=cls.mode,
+                    video_asset=f"clips/d-{idx}/setup.mp4",
+                    setup_asset=f"clips/d-{idx}/setup.mp4",
+                    reveal_asset=f"clips/d-{idx}/reveal.mp4",
+                    start_timestamp=0.0,
+                    prediction_timestamp=6.0,
+                    end_timestamp=12.0,
+                    correct_answer="positive" if idx % 2 == 0 else "negative",
+                    difficulty="medium",
+                    context={"map": "Ascent", "players": "1v2"},
+                    is_published=True,
+                )
+            )
+
+    def _auth(self, user):
+        token, _ = Token.objects.get_or_create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_daily_challenge_is_deterministic_per_utc_day(self):
+        from datetime import date
+        from apps.sessions.services import start_daily_session
+
+        u1 = User.objects.create_user(username="daily_a", password="StrongPass!234")
+        u2 = User.objects.create_user(username="daily_b", password="StrongPass!234")
+        day_one = date(2026, 12, 20)
+        day_two = date(2026, 12, 21)
+
+        s1, _, c1 = start_daily_session(mode=self.mode, user=u1, day=day_one)
+        s2, _, c2 = start_daily_session(mode=self.mode, user=u2, day=day_one)
+        s3, _, c3 = start_daily_session(mode=self.mode, user=u1, day=day_two)
+
+        self.assertTrue(c1 and c2 and c3)
+        ids_1 = list(s1.session_clips.order_by("order").values_list("clip_id", flat=True))
+        ids_2 = list(s2.session_clips.order_by("order").values_list("clip_id", flat=True))
+        ids_3 = list(s3.session_clips.order_by("order").values_list("clip_id", flat=True))
+
+        self.assertEqual(ids_1, ids_2)
+        self.assertEqual(len(ids_1), 5)
+        self.assertNotEqual(ids_1, ids_3)
+
+    def test_daily_api_single_attempt_and_summary_leaderboard(self):
+        user = User.objects.create_user(username="daily_solo", password="StrongPass!234")
+        self._auth(user)
+
+        summary_before = self.client.get("/api/daily/")
+        self.assertEqual(summary_before.status_code, 200)
+        self.assertIsNone(summary_before.data["user_session"])
+        self.assertNotIn("correct_answer", str(summary_before.data))
+        self.assertNotIn("clip_id", str(summary_before.data))
+
+        first = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(first.status_code, 201)
+        self.assertFalse(first.data["existing"])
+        self.assertEqual(first.data["session_type"], "daily")
+        self.assertNotIn("crowd_split", str(first.data))
+
+        second = self.client.post("/api/daily/start/", {}, format="json")
+        self.assertEqual(second.status_code, 200)
+        self.assertTrue(second.data["existing"])
+        self.assertEqual(second.data["id"], first.data["id"])
+
+        session = GameSession.objects.get(pk=first.data["id"])
+        for sc in session.session_clips.select_related("clip").order_by("order"):
+            submit_prediction(
+                session_id=session.id,
+                clip_id=sc.clip_id,
+                selected_answer=sc.clip.correct_answer,
+                enforce_timing=False,
+            )
+
+        summary_after = self.client.get("/api/daily/")
+        self.assertEqual(summary_after.status_code, 200)
+        self.assertEqual(summary_after.data["user_session"]["status"], "completed")
+        self.assertEqual(len(summary_after.data["leaderboard"]), 1)
+        self.assertEqual(summary_after.data["leaderboard"][0]["username"], "daily_solo")
+        self.assertTrue(summary_after.data["leaderboard"][0]["is_current_user"])
+
+    def test_crowd_split_only_returned_post_lock_and_on_results(self):
+        # Seed 3 existing predictions on clip 0: 2 positive, 1 negative
+        other = User.objects.create_user(username="crowd_other", password="StrongPass!234")
+        start = self.client.post("/api/sessions/start/", {"game_mode": "clutch-or-choke"}, format="json")
+        self.assertEqual(start.status_code, 201)
+        token = start.data["guest_token"]
+        session_id = start.data["id"]
+
+        # Pre-lock payload must never expose crowd_split or percentages
+        self.assertNotIn("crowd_split", str(start.data))
+        self.assertNotIn("clutch_pct", str(start.data))
+
+        first_clip = Clip.objects.get(pk=start.data["rounds"][0]["clip"]["id"])
+        for i, answer in enumerate(("positive", "positive", "negative")):
+            old_sess = GameSession.objects.create(game_mode=self.mode, user=other, total_rounds=1)
+            Prediction.objects.create(
+                user=other,
+                game_session=old_sess,
+                clip=first_clip,
+                selected_answer=answer,
+                is_correct=(answer == first_clip.correct_answer),
+            )
+
+        # Submit guest prediction for round 1 (pick negative -> total 4: 2 pos, 2 neg => 50/50)
+        GameSession.objects.filter(pk=session_id).update(
+            started_at=timezone.now() - timedelta(seconds=30),
+            last_activity_at=timezone.now() - timedelta(seconds=30),
+        )
+        resp = self.client.post(
+            f"/api/sessions/{session_id}/predictions/",
+            {"clip_id": str(first_clip.id), "selected_answer": "negative"},
+            format="json",
+            HTTP_X_GUEST_TOKEN=token,
+        )
+        self.assertEqual(resp.status_code, 200)
+        split = resp.data["crowd_split"]
+        self.assertEqual(split["total"], 4)
+        self.assertEqual(split["clutch_pct"], 50)
+        self.assertEqual(split["choke_pct"], 50)
+        self.assertEqual(split["correct_pct"], 50)
+
+        # Complete remaining rounds and verify GET /results/ includes crowd_split per round
+        session = GameSession.objects.get(pk=session_id)
+        for sc in session.session_clips.select_related("clip").order_by("order")[1:]:
+            submit_prediction(
+                session_id=session.id,
+                clip_id=sc.clip_id,
+                selected_answer=sc.clip.correct_answer,
+                enforce_timing=False,
+            )
+        results = self.client.get(
+            f"/api/sessions/{session_id}/results/",
+            HTTP_X_GUEST_TOKEN=token,
+        )
+        self.assertEqual(results.status_code, 200)
+        r0_split = results.data["rounds"][0]["crowd_split"]
+        self.assertEqual(r0_split["total"], 4)
+        self.assertEqual(r0_split["clutch_pct"], 50)
+        self.assertIsNotNone(results.data["rounds"][1]["crowd_split"])
+
+

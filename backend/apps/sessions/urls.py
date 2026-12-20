@@ -3,6 +3,8 @@ from django.urls import path
 from apps.sessions.views import (
     AbandonSessionView,
     ChallengeListView,
+    DailyChallengeStartView,
+    DailyChallengeView,
     PredictionSubmitView,
     SessionDetailView,
     SessionHistoryView,
@@ -12,6 +14,8 @@ from apps.sessions.views import (
 
 urlpatterns = [
     path("challenges/", ChallengeListView.as_view(), name="challenge-list"),
+    path("daily/", DailyChallengeView.as_view(), name="daily-challenge"),
+    path("daily/start/", DailyChallengeStartView.as_view(), name="daily-challenge-start"),
     path("sessions/start/", StartSessionView.as_view(), name="session-start"),
     path("sessions/history/", SessionHistoryView.as_view(), name="session-history"),
     path("sessions/<uuid:session_id>/", SessionDetailView.as_view(), name="session-detail"),

@@ -3,7 +3,17 @@ import { HelpCircle, LogOut } from "lucide-react";
 import { Logo } from "../../components/Logo";
 import { cn, formatScore } from "../../lib/utils";
 
-export function GameHeader({ mode, round, total, score, answered, onExit, isGuest, username }) {
+export function GameHeader({
+  mode,
+  round,
+  total,
+  score,
+  answered,
+  onExit,
+  isGuest,
+  username,
+  sessionType = "solo",
+}) {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef(null);
   const helpTriggerRef = useRef(null);
@@ -36,6 +46,11 @@ export function GameHeader({ mode, round, total, score, answered, onExit, isGues
           <span className="hidden text-xs font-semibold text-mute sm:inline">
             {mode?.title || "Clutch or Choke?"}
           </span>
+          {sessionType === "daily" ? (
+            <span className="hidden rounded-[3px] border border-signal/40 bg-signal/10 px-2 py-0.5 text-xs font-bold text-signal sm:inline">
+              Daily
+            </span>
+          ) : null}
         </div>
 
         <div className="flex flex-1 items-center justify-center gap-3 px-2 sm:gap-4">

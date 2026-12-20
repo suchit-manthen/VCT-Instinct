@@ -13,8 +13,9 @@ from rest_framework.views import APIView
 
 from apps.achievements.serializers import UserAchievementSerializer
 from apps.clips.serializers import ClipRevealSerializer
+from apps.games.models import GameMode
 from apps.predictions.models import Prediction
-from apps.predictions.services import submit_prediction
+from apps.predictions.services import get_crowd_splits, submit_prediction
 from apps.sessions.models import Challenge, ChallengeClip, GameSession, SessionClip
 from apps.sessions.serializers import (
     ChallengeAdminSerializer,
@@ -25,7 +26,13 @@ from apps.sessions.serializers import (
     SessionResultsSerializer,
     StartSessionSerializer,
 )
-from apps.sessions.services import abandon_session, create_session, session_for_request
+from apps.sessions.services import (
+    abandon_session,
+    create_session,
+    get_daily_summary,
+    session_for_request,
+    start_daily_session,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +61,9 @@ def serialize_session(session, serializer_class, request, **extra_context):
         "prediction_map": prediction_map,
         **extra_context,
     }
+    if serializer_class is SessionResultsSerializer and "crowd_split_map" not in context:
+        clip_ids = [sc.clip_id for sc in session.session_clips.all()]
+        context["crowd_split_map"] = get_crowd_splits(clip_ids)
     return serializer_class(session, context=context).data
 
 
@@ -122,12 +132,14 @@ class PredictionSubmitView(APIView):
         reveal = ClipRevealSerializer(
             prediction.clip, context={"request": request}
         ).data
+        crowd_split = get_crowd_splits([prediction.clip_id]).get(prediction.clip_id)
         return Response(
             {
                 "locked": True,
                 "reveal_url": reveal["reveal_url"],
                 "reveal_duration": reveal["reveal_duration"],
                 "reveal": reveal,
+                "crowd_split": crowd_split,
                 "prediction": {
                     "selected_answer": prediction.selected_answer,
                     "correct_answer": prediction.clip.correct_answer,
@@ -163,6 +175,66 @@ class AbandonSessionView(APIView):
         session = session_for_request(request, session_id)
         abandon_session(session)
         return Response({"status": session.status})
+
+
+def _resolve_daily_mode(slug=None):
+    qs = GameMode.objects.filter(is_active=True, is_coming_soon=False).order_by("sort_order", "title")
+    if slug:
+        return qs.filter(slug=slug).first()
+    return qs.first()
+
+
+class DailyChallengeView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        mode = _resolve_daily_mode(request.query_params.get("game_mode"))
+        if not mode:
+            raise ValidationError({"detail": "No active game mode is available right now."})
+        return Response(
+            get_daily_summary(
+                mode=mode,
+                request=request,
+                user=request.user if request.user.is_authenticated else None,
+            )
+        )
+
+
+class DailyChallengeStartView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "session_start"
+
+    def post(self, request):
+        mode = _resolve_daily_mode(request.data.get("game_mode") if isinstance(request.data, dict) else None)
+        if not mode:
+            raise ValidationError({"detail": "No active game mode is available right now."})
+        try:
+            session, guest_token, created = start_daily_session(
+                mode=mode,
+                user=request.user if request.user.is_authenticated else None,
+            )
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)})
+
+        session = _session_queryset().get(pk=session.pk)
+        try:
+            payload = serialize_session(session, SessionDetailSerializer, request)
+        except Exception as exc:
+            logger.error(
+                "Failed to serialize daily session %s (%s)",
+                session.pk,
+                type(exc).__name__,
+            )
+            if created:
+                abandon_session(session)
+            raise
+        payload["guest_token"] = guest_token
+        payload["existing"] = not created
+        return Response(
+            payload,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
 
 class SessionHistoryView(ListAPIView):

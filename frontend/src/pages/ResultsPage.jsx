@@ -247,7 +247,11 @@ export default function ResultsPage() {
             >
               <Home className="h-3.5 w-3.5" aria-hidden="true" /> Home
             </Link>
-            {results.challenge ? (
+            {results.session_type === "daily" ? (
+              <span className="chip border-signal/40 bg-signal/10 text-signal">
+                Daily Challenge
+              </span>
+            ) : results.challenge ? (
               <span className="chip border-signal/35 text-signal">{results.challenge.name}</span>
             ) : null}
           </div>
@@ -434,6 +438,15 @@ export default function ResultsPage() {
                         </span>
                         {!correct && actualAnswer ? (
                           <span>· Outcome: {labelFor(actualAnswer)}</span>
+                        ) : null}
+                        {round.crowd_split?.total >= 2 ? (
+                          <span>
+                            ·{" "}
+                            <span className="font-mono tabular-nums text-chalk">
+                              {round.crowd_split.correct_pct}%
+                            </span>{" "}
+                            right
+                          </span>
                         ) : null}
                       </div>
                     </div>
