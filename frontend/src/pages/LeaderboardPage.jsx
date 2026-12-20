@@ -132,22 +132,21 @@ export default function LeaderboardPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 opacity-50" />
-        <div className="pointer-events-none absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-signal/[0.05] blur-[110px]" />
-        <div className="site-container relative py-14 sm:py-20">
+      <section className="border-b border-line bg-ink-900">
+        <div className="site-container py-12 sm:py-16">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div>
-              <p className="eyebrow flex items-center gap-2">
-                <span className="h-px w-7 bg-clutch" /> VCT Instinct rankings
+              <p className="eyebrow flex items-center gap-2.5 text-brand">
+                <span className="inline-block h-0.5 w-6 bg-brand" aria-hidden="true" />
+                VCT Instinct rankings
               </p>
-              <h1 className="mt-4 display text-5xl text-chalk sm:text-7xl">The ladder</h1>
+              <h1 className="mt-3 display text-5xl text-chalk sm:text-6xl">Leaderboard</h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-mute">
                 Every ranked point comes from a completed Clutch or Choke? run. Read the
                 round better than everyone else and climb.
               </p>
             </div>
-            <div className="min-w-[280px] rounded-xl border border-line bg-ink-850/80 p-4 shadow-soft">
+            <div className="min-w-[280px] rounded-[4px] border border-line bg-ink-850 p-4 shadow-soft">
               {isAuthenticated ? (
                 <>
                   <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">

@@ -234,10 +234,8 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 opacity-50" />
-        <div className="pointer-events-none absolute left-1/3 top-0 h-[420px] w-[420px] rounded-full bg-clutch/[0.06] blur-[110px]" />
-        <div className="site-container relative py-10 sm:py-16">
+      <section className="border-b border-line bg-ink-900">
+        <div className="site-container py-10 sm:py-14">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="relative">

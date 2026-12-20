@@ -190,7 +190,6 @@ class SessionHistorySerializer(serializers.ModelSerializer):
 class ChallengePublicSerializer(serializers.ModelSerializer):
     game_mode = serializers.SlugRelatedField(slug_field="slug", read_only=True)
     game_mode_title = serializers.CharField(source="game_mode.title", read_only=True)
-    clip_count = serializers.SerializerMethodField()
     is_live = serializers.BooleanField(read_only=True)
     scoring = serializers.SerializerMethodField()
 
@@ -204,7 +203,6 @@ class ChallengePublicSerializer(serializers.ModelSerializer):
             "game_mode",
             "game_mode_title",
             "rounds",
-            "clip_count",
             "is_featured",
             "is_live",
             "scoring",
@@ -212,9 +210,6 @@ class ChallengePublicSerializer(serializers.ModelSerializer):
             "ends_at",
             "created_at",
         ]
-
-    def get_clip_count(self, obj):
-        return obj.clips.filter(is_published=True, deleted_at__isnull=True).count()
 
     def get_scoring(self, obj):
         scoring = obj.game_mode.resolved_scoring()
@@ -231,6 +226,7 @@ class ChallengeAdminSerializer(ChallengePublicSerializer):
     game_mode = serializers.SlugRelatedField(
         slug_field="slug", queryset=GameMode.objects.all()
     )
+    clip_count = serializers.SerializerMethodField()
     clip_ids = serializers.ListField(
         child=serializers.UUIDField(), write_only=True, required=False
     )
@@ -239,11 +235,15 @@ class ChallengeAdminSerializer(ChallengePublicSerializer):
 
     class Meta(ChallengePublicSerializer.Meta):
         fields = ChallengePublicSerializer.Meta.fields + [
+            "clip_count",
             "clips",
             "clip_ids",
             "scoring_config",
             "is_active",
         ]
+
+    def get_clip_count(self, obj):
+        return obj.clips.filter(is_published=True, deleted_at__isnull=True).count()
 
     def get_clips(self, obj):
         rows = obj.challenge_clips.select_related("clip").order_by("order")

@@ -396,9 +396,14 @@ class GameplayAPITests(APITestCase):
         response = self.client.get("/api/games/")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("correct_answer", str(response.data))
+        self.assertNotIn("clip_count", str(response.data))
         response = self.client.get("/api/home/")
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("correct_answer", str(response.data))
+        self.assertNotIn("stats", response.data)
+        self.assertNotIn("published_clips", str(response.data))
+        self.assertNotIn("predictions_made", str(response.data))
+        self.assertNotIn("clip_count", str(response.data))
 
     def test_prediction_requires_valid_session_clip(self):
         data = self.start_guest()

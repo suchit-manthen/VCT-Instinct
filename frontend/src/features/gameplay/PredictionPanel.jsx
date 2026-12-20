@@ -65,9 +65,9 @@ export function PredictionPanel({
             disabled={isLocking}
             onClick={() => onPick("positive")}
             className={cn(
-              "flex min-h-[56px] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clutch sm:px-5",
-              "border-clutch/60 bg-ink-950/90 text-chalk hover:border-clutch hover:bg-clutch hover:text-ink-950",
-              selected === "positive" && isLocking && "border-clutch bg-clutch text-ink-950",
+              "flex min-h-[56px] items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clutch sm:px-5",
+              "border-clutch/65 bg-ink-950/92 text-chalk hover:border-clutch hover:bg-clutch hover:text-[#071A14]",
+              selected === "positive" && isLocking && "border-clutch bg-clutch text-[#071A14]",
             )}
           >
             <span className="flex items-center gap-2.5">
@@ -80,7 +80,7 @@ export function PredictionPanel({
                 {positiveLabel}
               </span>
             </span>
-            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
+            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
               C / ←
             </kbd>
           </button>
@@ -90,9 +90,9 @@ export function PredictionPanel({
             disabled={isLocking}
             onClick={() => onPick("negative")}
             className={cn(
-              "flex min-h-[56px] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-choke sm:px-5",
-              "border-choke/60 bg-ink-950/90 text-chalk hover:border-choke hover:bg-choke hover:text-white",
-              selected === "negative" && isLocking && "border-choke bg-choke text-white",
+              "flex min-h-[56px] items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-5",
+              "border-brand/65 bg-ink-950/92 text-chalk hover:border-brand hover:bg-brand-solid hover:text-white",
+              selected === "negative" && isLocking && "border-brand bg-brand-solid text-white",
             )}
           >
             <span className="flex items-center gap-2.5">
@@ -105,7 +105,7 @@ export function PredictionPanel({
                 {negativeLabel}
               </span>
             </span>
-            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
+            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
               X / →
             </kbd>
           </button>

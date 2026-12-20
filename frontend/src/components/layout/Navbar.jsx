@@ -57,7 +57,7 @@ export function Navbar() {
               {isStaff ? (
                 <Link
                   to="/studio"
-                  className="flex items-center gap-1.5 rounded-lg border border-signal/35 bg-signal/10 px-3 py-1.5 text-xs font-semibold text-signal transition-colors hover:bg-signal/15"
+                  className="flex items-center gap-1.5 rounded-[3px] border border-signal/35 bg-signal/10 px-3 py-1.5 text-xs font-semibold text-signal transition-colors hover:bg-signal/15"
                 >
                   <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                   Studio
@@ -67,7 +67,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
-                  className="flex items-center gap-2 rounded-lg border border-line bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-chalk transition-colors hover:border-white/25 hover:bg-ink-800"
+                  className="flex items-center gap-2 rounded-[3px] border border-line bg-ink-850 px-2.5 py-1.5 text-xs font-medium text-chalk transition-colors hover:border-chalk/30 hover:bg-ink-800"
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                 >
@@ -83,12 +83,12 @@ export function Navbar() {
                 </button>
                 {menuOpen ? (
                   <div
-                    className="absolute right-0 top-[calc(100%+8px)] w-52 overflow-hidden rounded-xl border border-line bg-ink-900 p-1.5 shadow-card"
+                    className="absolute right-0 top-[calc(100%+8px)] w-52 overflow-hidden rounded-[4px] border border-line bg-ink-850 p-1.5 shadow-card"
                     role="menu"
                   >
                     <Link
                       to={`/profile/${user.username}`}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-mute transition-colors hover:bg-white/5 hover:text-chalk"
+                      className="flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-xs font-medium text-mute transition-colors hover:bg-chalk/5 hover:text-chalk"
                       role="menuitem"
                     >
                       <User className="h-3.5 w-3.5" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function Navbar() {
                     <button
                       type="button"
                       onClick={logout}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-mute transition-colors hover:bg-white/5 hover:text-choke"
+                      className="flex w-full items-center gap-2.5 rounded-[3px] px-3 py-2 text-left text-xs font-medium text-mute transition-colors hover:bg-chalk/5 hover:text-brand"
                       role="menuitem"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

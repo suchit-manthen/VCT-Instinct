@@ -5,27 +5,32 @@ export default {
     extend: {
       colors: {
         ink: {
-          950: "#07090b",
-          900: "#0c0f12",
-          850: "#111519",
-          800: "#161b20",
-          700: "#1e242b",
-          600: "#283038",
+          950: "#0B131B",
+          900: "#0F1923",
+          850: "#152230",
+          800: "#1C2C3D",
+          700: "#243648",
+          600: "#31465C",
         },
-        line: "#2a3139",
-        chalk: "#f4f6f8",
-        mute: "#9aa4ae",
+        line: "#2A3B4C",
+        chalk: "#ECE8E1",
+        mute: "#9BA8B5",
+        brand: {
+          DEFAULT: "#FF4655",
+          solid: "#D93644",
+          bright: "#FF6370",
+        },
         clutch: {
-          DEFAULT: "#2ee59d",
-          dark: "#0d2b21",
-          bright: "#5cf0b6",
+          DEFAULT: "#10D9A0",
+          dark: "#09261E",
+          bright: "#3CE8B8",
         },
         choke: {
-          DEFAULT: "#f44358",
-          dark: "#2c0e14",
-          bright: "#ff6b7d",
+          DEFAULT: "#FF4655",
+          dark: "#2F1219",
+          bright: "#FF6B77",
         },
-        signal: "#f5c542",
+        signal: "#F2C94C",
       },
       fontFamily: {
         display: ["Anton", "Impact", "Haettenschweiler", "sans-serif"],
@@ -33,16 +38,16 @@ export default {
         mono: ["'JetBrains Mono'", "Consolas", "monospace"],
       },
       letterSpacing: {
-        wider2: "0.1em",
-        wider3: "0.14em",
+        wider2: "0.08em",
+        wider3: "0.12em",
       },
       transitionTimingFunction: {
         smooth: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
       boxShadow: {
-        soft: "0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -14px rgba(0, 0, 0, 0.6)",
-        card: "0 12px 36px -18px rgba(0, 0, 0, 0.75)",
-        lift: "0 20px 50px -20px rgba(0, 0, 0, 0.7)",
+        soft: "0 1px 2px rgba(4, 9, 14, 0.45), 0 8px 24px -14px rgba(4, 9, 14, 0.7)",
+        card: "0 14px 40px -18px rgba(4, 9, 14, 0.85)",
+        lift: "0 22px 54px -20px rgba(4, 9, 14, 0.85)",
       },
       keyframes: {
         fadeUp: {
@@ -61,9 +66,9 @@ export default {
         },
       },
       animation: {
-        "fade-up": "fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-up": "fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
         countdown: "countdown 0.95s ease-out both",
-        "score-pop": "scorePop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "score-pop": "scorePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },
   },

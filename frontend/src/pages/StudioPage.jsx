@@ -56,10 +56,8 @@ export default function StudioPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-line/60">
-        <div className="absolute inset-0 opacity-50" />
-        <div className="pointer-events-none absolute right-0 top-0 h-[300px] w-[420px] rounded-full bg-signal/[0.05] blur-[110px]" />
-        <div className="site-container relative py-8 sm:py-10">
+      <section className="border-b border-line bg-ink-900">
+        <div className="site-container py-8 sm:py-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div>
               <div className="flex items-center gap-2">

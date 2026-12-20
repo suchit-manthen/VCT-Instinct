@@ -5,11 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Crosshair,
   Flame,
-  Lock,
   Play,
   ShieldCheck,
-  Sparkles,
   Trophy,
   UserRound,
 } from "lucide-react";
@@ -18,7 +17,7 @@ import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
 import { cn, difficultyLabel } from "../lib/utils";
 import { usePageTitle } from "../lib/usePageTitle";
-import { DifficultyBadge, StatusBadge } from "../components/Badges";
+import { StatusBadge } from "../components/Badges";
 import { ErrorState, LoadingState, Spinner } from "../components/States";
 
 const fallbackPoints = { easy: 100, medium: 125, hard: 150, insane: 200 };
@@ -95,7 +94,7 @@ export default function StartGamePage() {
     );
   }
 
-  const unavailable = game.is_coming_soon || game.clip_count === 0;
+  const unavailable = game.is_coming_soon || !game.is_playable;
   const scoring = game.scoring || {};
   const basePoints = scoring.difficulty_points || fallbackPoints;
   const pointValues = Object.values(basePoints);
@@ -107,71 +106,71 @@ export default function StartGamePage() {
   const rounds = challenge?.rounds || game.default_rounds;
 
   return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 opacity-40" />
-      <div className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-clutch/[0.05] blur-[110px]" />
-      <div className="pointer-events-none absolute -right-20 bottom-0 h-[400px] w-[400px] rounded-full bg-choke/[0.05] blur-[100px]" />
-
-      <div className="site-container relative py-8 sm:py-12">
+    <div className="bg-ink-900">
+      <div className="site-container py-8 sm:py-12">
         <Link
           to="/games"
-          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-mute transition-colors hover:text-chalk"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-mute transition-colors hover:text-chalk"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to library
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to modes
         </Link>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+        <div className="mt-7 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
           <div className="animate-fade-up">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="border border-clutch/25 bg-clutch/[0.06] px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.16em] text-clutch">
+              <span className="rounded-[3px] border border-brand/35 bg-brand/10 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand">
                 Run briefing
               </span>
               {challenge ? (
-                <span className="border border-signal/25 bg-signal/[0.06] px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.16em] text-signal">
+                <span className="rounded-[3px] border border-signal/35 bg-signal/10 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.08em] text-signal">
                   Challenge run
                 </span>
               ) : null}
-              <StatusBadge comingSoon={game.is_coming_soon} clipCount={game.clip_count} />
+              <StatusBadge comingSoon={game.is_coming_soon} />
             </div>
 
-            <h1 className="mt-6 display text-5xl text-chalk sm:text-7xl lg:text-[92px]">
+            <h1 className="mt-5 display text-5xl text-chalk sm:text-7xl">
               {game.title}
             </h1>
-            <p className="mt-3 font-mono text-xs uppercase tracking-[0.22em] text-clutch">
+            <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-brand">
               {game.question}
             </p>
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-mute sm:text-base">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-mute">
               {game.description}
             </p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
               {[
-                {label: "Rounds", value: rounds, icon: Flame },
-                { label: "Difficulty", value: difficultyLabel[game.difficulty] || game.difficulty, icon: ShieldCheck },
-                { label: "Archive", value: game.clip_count, icon: Sparkles },
+                { label: "Rounds", value: rounds, icon: Flame },
+                {
+                  label: "Difficulty",
+                  value: difficultyLabel[game.difficulty] || game.difficulty,
+                  icon: ShieldCheck,
+                },
+                { label: "Scenarios", value: "1v2–1v5", icon: Crosshair },
               ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className="rounded-xl border border-line bg-ink-850/70 p-4">
-                  <Icon className="h-4 w-4 text-clutch" />
-                  <p className="mt-3 font-display text-2xl uppercase text-chalk">{value}</p>
-                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                    {label}
+                <div key={label} className="rounded-[4px] border border-line bg-ink-850 p-4">
+                  <Icon className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <p className="mt-3 font-mono text-2xl font-bold uppercase tabular-nums text-chalk">
+                    {value}
                   </p>
+                  <p className="mt-1 text-xs font-medium text-mute">{label}</p>
                 </div>
               ))}
             </div>
 
             <div className="mt-8">
-              <p className="eyebrow">Rules of engagement</p>
+              <p className="eyebrow">How a run plays</p>
               <ul className="mt-4 space-y-3">
                 {[
-                  "The setup plays automatically and pauses before the decisive moment.",
-                  "Pick CLUTCH or CHOKE, then lock it. Your answer cannot be changed.",
-                  "The footage resumes after a short countdown. Your score updates instantly.",
-                  "Complete all rounds to post a result. Guests can play, but only accounts rank.",
+                  "The setup plays automatically and pauses right before the decisive moment.",
+                  "Pick CLUTCH or CHOKE, then lock it in. Calls cannot be changed once locked.",
+                  "The reveal plays after a brief countdown and your score updates immediately.",
+                  "Complete all rounds to post a final score. Sign in to save progress and rank on the leaderboard.",
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3 text-sm text-mute">
-                    <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center border border-clutch/30 text-clutch">
-                      <Check className="h-2.5 w-2.5" />
+                    <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border border-brand/40 text-brand">
+                      <Check className="h-2.5 w-2.5" aria-hidden="true" />
                     </span>
                     {line}
                   </li>
@@ -180,111 +179,104 @@ export default function StartGamePage() {
             </div>
 
             {poster ? (
-              <div className="relative mt-9 max-w-xl overflow-hidden rounded-2xl border border-line shadow-card">
-                <img src={poster} alt="" className="aspect-video w-full object-cover opacity-60" />
+              <div className="relative mt-9 max-w-2xl overflow-hidden rounded-[4px] border border-line shadow-card">
+                <img src={poster} alt="" className="aspect-video w-full object-cover opacity-70" />
                 <div className="absolute inset-0 video-shade" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4">
                   <div>
-                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-clutch">
-                      First read
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand">
+                      Match preview
                     </p>
                     <p className="mt-1 font-display text-xl uppercase text-chalk">
-                      {homeQuery.data?.recent_clips?.[0]?.title || "The setup starts here"}
+                      Pause before the final duel
                     </p>
                   </div>
-                  <span className="chip border-white/10 bg-black/40 text-white/60">Setup only</span>
+                  <span className="chip border-chalk/20 bg-ink-950/75 text-chalk">Setup only</span>
                 </div>
               </div>
             ) : null}
           </div>
 
-          <aside className="animate-fade-up animate-delay-2">
-            <div className="sticky top-24 overflow-hidden rounded-2xl border border-line bg-ink-850/90 shadow-card">
-              <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
-                <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-chalk">
-                  Run config
+          <aside className="animate-fade-up">
+            <div className="sticky top-24 overflow-hidden rounded-[4px] border border-line bg-ink-850 shadow-card">
+              <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-chalk">
+                  Run breakdown
                 </span>
-                <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
+                <span className="text-xs font-semibold text-mute">
                   {challenge ? "Challenge" : "Standard"}
                 </span>
               </div>
 
               <div className="space-y-4 p-5">
                 {challenge ? (
-                  <div className="rounded-xl border border-signal/25 bg-signal/[0.04] p-4">
-                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal">
+                  <div className="rounded-[4px] border border-signal/30 bg-signal/[0.06] p-4">
+                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-signal">
                       Featured challenge
                     </p>
-                    <p className="mt-1.5 font-display text-xl uppercase text-chalk">{challenge.name}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-mute">{challenge.description}</p>
+                    <p className="mt-1.5 font-display text-xl uppercase text-chalk">
+                      {challenge.name}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-mute">
+                      {challenge.description}
+                    </p>
                   </div>
                 ) : null}
 
-                <div className="divide-y divide-line/50 border-y border-line/60">
+                <div className="divide-y divide-line/60 border-y border-line">
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                      Round count
-                    </span>
-                    <span className="font-display text-lg text-chalk">
+                    <span className="text-xs font-medium text-mute">Round count</span>
+                    <span className="font-mono text-base font-bold tabular-nums text-chalk">
                       {rounds}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                      Base points
-                    </span>
-                    <span className="font-display text-lg text-chalk">
+                    <span className="text-xs font-medium text-mute">Base points</span>
+                    <span className="font-mono text-base font-bold tabular-nums text-chalk">
                       {baseLow}–{baseHigh}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                      Streak bonuses
-                    </span>
-                    <span className="font-display text-lg text-chalk">
+                    <span className="text-xs font-medium text-mute">Streak bonuses</span>
+                    <span className="font-mono text-base font-bold tabular-nums text-chalk">
                       +{streakThree} / +{streakFive}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                      Perfect {rounds} bonus
+                    <span className="text-xs font-medium text-mute">Perfect {rounds} bonus</span>
+                    <span className="font-mono text-base font-bold tabular-nums text-signal">
+                      +{perfectBonus}
                     </span>
-                    <span className="font-display text-lg text-signal">+{perfectBonus}</span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-line/70 bg-ink-950/60 p-3.5">
-                  <div className="flex items-start gap-2.5">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-choke" />
-                    <p className="text-xs leading-relaxed text-mute">
-                      Scores are calculated by the server. Correct answers are never sent to the
-                      browser before your prediction is locked.
-                    </p>
                   </div>
                 </div>
 
                 {!isAuthenticated ? (
-                  <div className="rounded-xl border border-signal/20 bg-signal/[0.04] p-3.5">
-                    <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-signal">
-                      <UserRound className="h-3.5 w-3.5" /> Guest run
+                  <div className="rounded-[4px] border border-signal/25 bg-signal/[0.05] p-3.5">
+                    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-signal">
+                      <UserRound className="h-3.5 w-3.5" aria-hidden="true" /> Guest run
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-mute">
-                      You can play immediately. Guest scores are not saved to your profile or the
-                      official leaderboards.{" "}
-                      <Link to="/login" state={{ from: `/play/${slug}` }} className="text-chalk underline decoration-line underline-offset-4 hover:decoration-clutch">
+                      You can play immediately. Guest scores are not saved to a profile or the
+                      leaderboard.{" "}
+                      <Link
+                        to="/login"
+                        state={{ from: `/play/${slug}` }}
+                        className="font-semibold text-chalk underline decoration-line underline-offset-4 hover:decoration-brand"
+                      >
                         Sign in
                       </Link>{" "}
                       to keep permanent progress.
                     </p>
                   </div>
                 ) : (
-                  <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.13em] text-clutch">
-                    <Check className="h-3.5 w-3.5" /> Signed in as {user?.username} · progress saved
+                  <p className="flex items-center gap-2 text-xs font-semibold text-clutch">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Signed in as{" "}
+                    {user?.username} · progress saved
                   </p>
                 )}
 
                 {challengeMissing && !challengesQuery.isLoading ? (
-                  <p className="rounded-lg border border-choke/20 bg-choke/[0.04] p-3 text-xs leading-relaxed text-choke">
+                  <p className="rounded-[4px] border border-brand/30 bg-brand/[0.06] p-3 text-xs leading-relaxed text-brand">
                     The requested challenge is no longer live. This will start a standard run
                     instead.
                   </p>
@@ -302,30 +294,32 @@ export default function StartGamePage() {
                 >
                   {startMutation.isPending ? (
                     <>
-                      <Spinner className="h-4 w-4" /> Preparing clips
+                      <Spinner className="h-4 w-4" /> Preparing run
                     </>
                   ) : (
                     <>
-                      <Play className="h-4 w-4 fill-current" /> Start run
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" /> Start run
                     </>
                   )}
                 </button>
                 {unavailable ? (
-                  <p className="text-center font-mono text-xs uppercase tracking-[0.12em] text-mute">
-                    This mode needs published clips before it can go live.
+                  <p className="text-center text-xs text-mute">
+                    This mode is currently unavailable.
                   </p>
                 ) : (
-                  <p className="text-center font-mono text-xs uppercase tracking-[0.12em] text-mute/60">
+                  <p className="text-center text-xs text-mute">
                     No retakes · {rounds} calls · one score
                   </p>
                 )}
               </div>
-              <div className="flex items-center justify-between border-t border-line/60 bg-ink-900/60 px-5 py-3">
-                <span className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.13em] text-mute">
-                  <Trophy className="h-3 w-3" /> Official rankings require an account
+
+              <div className="flex items-center justify-between border-t border-line bg-ink-900/70 px-5 py-3">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-mute">
+                  <Trophy className="h-3.5 w-3.5 text-signal" aria-hidden="true" /> Official
+                  rankings require an account
                 </span>
                 <Link to="/leaderboard" className="text-mute hover:text-chalk" aria-label="Leaderboard">
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>

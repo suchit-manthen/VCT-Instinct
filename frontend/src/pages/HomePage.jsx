@@ -6,6 +6,12 @@ import { Avatar } from "../components/Avatar";
 import { formatNumber } from "../lib/utils";
 import { usePageTitle } from "../lib/usePageTitle";
 
+const howItWorks = [
+  { step: "01", label: "Watch the setup", detail: "Real VCT 1v2–1v5 rounds up to the decisive duel." },
+  { step: "02", label: "Lock your call", detail: "Pick Clutch or Choke before the play resolves." },
+  { step: "03", label: "See the reveal", detail: "Watch the ending live and climb the weekly board." },
+];
+
 export default function HomePage() {
   usePageTitle();
 
@@ -23,23 +29,24 @@ export default function HomePage() {
   const home = homeQuery.data;
   const mode = home?.featured_mode;
   const previewClip = home?.recent_clips?.[0];
-  const stats = home?.stats || {};
   const weeklyLeaders = weeklyBoardQuery.data?.entries?.slice(0, 5) || [];
-  const clipCount = mode?.clip_count ?? stats.published_clips;
   const roundsPerRun = mode?.default_rounds || 5;
 
   return (
     <main>
-      <section className="border-b border-line/70">
-        <div className="site-container py-12 sm:py-16 lg:py-20">
-          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12">
+      <section className="border-b border-line bg-ink-900">
+        <div className="site-container py-10 sm:py-14 lg:py-16">
+          <div className="grid items-center gap-8 lg:grid-cols-[0.82fr_1.35fr] lg:gap-12 xl:gap-14">
             <div>
-              <p className="eyebrow text-clutch">VCT Prediction Game</p>
-              <h1 className="mt-3 display text-[clamp(3rem,6vw,5.25rem)] leading-[0.9] text-chalk">
+              <p className="eyebrow flex items-center gap-2.5 text-brand">
+                <span className="inline-block h-0.5 w-6 bg-brand" aria-hidden="true" />
+                VCT Prediction Game
+              </p>
+              <h1 className="mt-4 display text-[clamp(3.25rem,5.5vw,5.75rem)] leading-[0.88] text-chalk">
                 Clutch <span className="text-mute">or</span>{" "}
-                <span className="text-choke">Choke?</span>
+                <span className="text-brand">Choke?</span>
               </h1>
-              <p className="mt-4 max-w-lg text-base leading-relaxed text-mute">
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-mute">
                 Watch real VALORANT Champions Tour rounds up to the decisive moment, make your
                 call before the reveal, and test your read across {roundsPerRun} clips.
               </p>
@@ -55,29 +62,34 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <dl className="mt-8 grid max-w-md grid-cols-3 gap-4 border-t border-line/70 pt-6">
-                <div>
-                  <dt className="text-xs text-mute">Clips</dt>
-                  <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-chalk">
-                    {clipCount != null ? formatNumber(clipCount) : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-mute">Predictions</dt>
-                  <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-chalk">
-                    {stats.predictions_made != null ? formatNumber(stats.predictions_made) : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-mute">Community acc.</dt>
-                  <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-chalk">
-                    {stats.accuracy != null ? `${stats.accuracy}%` : "—"}
-                  </dd>
-                </div>
-              </dl>
+              <div className="mt-9 grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
+                {howItWorks.map((item) => (
+                  <div key={item.step}>
+                    <span className="font-mono text-xs font-bold tabular-nums text-brand">
+                      {item.step}
+                    </span>
+                    <p className="mt-1 text-sm font-bold text-chalk">{item.label}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-mute">{item.detail}</p>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-line bg-ink-900 shadow-card">
+            <div className="overflow-hidden rounded-[4px] border border-line bg-ink-950 shadow-card">
+              <div className="flex items-center justify-between border-b border-line bg-ink-950 px-4 py-2.5 text-xs">
+                <span className="font-semibold text-chalk">
+                  Live setup preview
+                  {previewClip?.context?.map ? ` · ${previewClip.context.map}` : ""}
+                </span>
+                <div className="flex items-center gap-2">
+                  {previewClip?.context?.players ? (
+                    <span className="rounded-[2px] bg-brand/15 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-brand">
+                      {previewClip.context.players}
+                    </span>
+                  ) : null}
+                  <span className="text-mute">Pauses before the outcome</span>
+                </div>
+              </div>
               <div className="relative aspect-video w-full bg-black">
                 {previewClip?.setup_url ? (
                   <video
@@ -101,37 +113,27 @@ export default function HomePage() {
                     Loading round preview…
                   </div>
                 )}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3 pt-10">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-chalk">
-                      Setup preview
-                      {previewClip?.context?.map ? ` · ${previewClip.context.map}` : ""}
-                      {previewClip?.context?.players ? ` · ${previewClip.context.players}` : ""}
-                    </span>
-                    <span className="text-mute">Pauses before the outcome</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="bg-ink-900/40">
-        <div className="site-container grid gap-8 py-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+      <section className="bg-ink-950/60">
+        <div className="site-container grid gap-8 py-12 sm:py-16 lg:grid-cols-[0.75fr_1.45fr] lg:items-start lg:gap-12">
           <div>
-            <p className="eyebrow">Weekly leaderboard</p>
+            <p className="eyebrow text-brand">Weekly leaderboard</p>
             <h2 className="mt-2 display text-3xl text-chalk sm:text-4xl">Top reads this week</h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-mute">
-              Guest runs work immediately with no sign-up. Create an account to save your stats and
-              compete on the weekly board.
+              Play as a guest right away with no sign-up, or create an account to save your stats
+              and compete on the weekly board.
             </p>
             <Link to="/leaderboard" className="btn-outline btn-sm mt-5 w-fit">
               Full leaderboard <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-line bg-ink-900">
+          <div className="overflow-hidden rounded-[4px] border border-line bg-ink-850">
             {weeklyBoardQuery.isLoading ? (
               <p className="px-4 py-8 text-center text-sm text-mute">Loading leaderboard…</p>
             ) : weeklyLeaders.length ? (
@@ -139,7 +141,7 @@ export default function HomePage() {
                 {weeklyLeaders.map((entry) => (
                   <li
                     key={entry.username}
-                    className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/60 px-4 py-3 last:border-b-0 sm:grid-cols-[40px_minmax(0,1fr)_110px_110px]"
+                    className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/70 px-5 py-3.5 last:border-b-0 sm:grid-cols-[44px_minmax(0,1fr)_120px_120px]"
                   >
                     <span
                       className={
@@ -152,7 +154,7 @@ export default function HomePage() {
                     </span>
                     <Link
                       to={`/profile/${entry.username}`}
-                      className="flex min-w-0 items-center gap-2.5 hover:text-clutch"
+                      className="flex min-w-0 items-center gap-2.5 hover:text-brand"
                     >
                       <Avatar
                         name={entry.display_name || entry.username}

@@ -5,7 +5,7 @@ import { cn, formatScore } from "../../lib/utils";
 export function GameHeader({ mode, round, total, score, answered, onExit, isGuest, username }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink-950/95 backdrop-blur-md">
-      <div className="mx-auto flex min-h-14 max-w-[1120px] items-center justify-between gap-4 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-[1320px] items-center justify-between gap-4 px-4 py-2 sm:px-8">
         <div className="flex items-center gap-4">
           <Logo compact />
           <div className="hidden h-5 border-l border-line sm:block" />

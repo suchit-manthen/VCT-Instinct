@@ -24,12 +24,10 @@ class HealthView(APIView):
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
-            database = "ok"
+            healthy = True
         except Exception:
-            database = "error"
-        return JsonResponse(
-            {"status": "ok" if database == "ok" else "degraded", "database": database}
-        )
+            healthy = False
+        return JsonResponse({"status": "ok" if healthy else "degraded"})
 
 
 router = DefaultRouter()

@@ -8,38 +8,35 @@ import { usePageTitle } from "../lib/usePageTitle";
 
 function AuthAside({ mode }) {
   return (
-    <div className="relative hidden overflow-hidden border-l border-line/60 bg-ink-900/50 lg:block">
-      <div className="absolute inset-0 opacity-60" />
-      <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-clutch/[0.08] blur-[100px]" />
-      <div className="absolute -left-10 bottom-10 h-72 w-72 rounded-full bg-choke/[0.07] blur-[100px]" />
-      <div className="relative flex h-full flex-col justify-between p-10">
+    <div className="hidden border-l border-line bg-ink-950/60 lg:block">
+      <div className="flex h-full flex-col justify-between p-10">
         <div>
-          <p className="eyebrow text-clutch">Season 01 · The read</p>
-          <p className="mt-6 max-w-md font-display text-5xl uppercase leading-[0.95] text-chalk">
-            Some people watch. <span className="text-outline">Others call it.</span>
+          <p className="eyebrow text-brand">VCT Instinct</p>
+          <p className="mt-5 max-w-md font-display text-5xl uppercase leading-[0.94] text-chalk">
+            Some people watch. <span className="text-brand">Others call it.</span>
           </p>
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-mute">
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-mute">
             {mode === "register"
-              ? "Create an account to keep your XP, unlock achievements, and put your name on the board."
-              : "Sign in to continue your climb, protect your streak, and see where you actually rank."}
+              ? "Create an account to keep your XP, unlock achievements, and put your name on the leaderboard."
+              : "Sign in to continue your climb, protect your streak, and track your accuracy across VCT rounds."}
           </p>
         </div>
         <div className="space-y-3">
           {[
-            ["5 clips per run", "Drawn from the VCT clutch and choke archive."],
-            ["Server-scored", "No frontend score manipulation."],
-            ["Official rankings", "Daily, weekly, all-time, accuracy, streak."],
+            ["5 rounds per run", "Real VCT 1v2–1v5 clutch and choke scenarios."],
+            ["Instant reveals", "Lock your call before the decisive duel plays out."],
+            ["Live leaderboards", "Compete across daily, weekly, and all-time rankings."],
           ].map(([title, body]) => (
-            <div key={title} className="flex items-start gap-3 rounded-xl border border-line/60 bg-ink-950/40 p-3.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-clutch" />
+            <div key={title} className="flex items-start gap-3 rounded-[4px] border border-line bg-ink-900/70 p-3.5">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-chalk">{title}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.06em] text-chalk">{title}</p>
                 <p className="mt-0.5 text-xs text-mute">{body}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute/50">
+        <p className="text-xs text-mute/70">
           Unofficial fan project · Not affiliated with Riot Games
         </p>
       </div>
@@ -79,7 +76,7 @@ export function LoginPage() {
 
   return (
     <div className="site-container py-10 sm:py-16">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border border-line bg-ink-850/60 shadow-card lg:grid-cols-[1fr_1fr]">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[4px] border border-line bg-ink-850 shadow-card lg:grid-cols-[1fr_1fr]">
         <div className="p-6 sm:p-10">
           <p className="eyebrow">Return to the league</p>
           <h1 className="mt-3 display text-4xl text-chalk sm:text-5xl">Sign in</h1>
@@ -190,7 +187,7 @@ export function RegisterPage() {
 
   return (
     <div className="site-container py-10 sm:py-16">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border border-line bg-ink-850/60 shadow-card lg:grid-cols-[1fr_1fr]">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[4px] border border-line bg-ink-850 shadow-card lg:grid-cols-[1fr_1fr]">
         <div className="p-6 sm:p-10">
           <p className="eyebrow">Join the league</p>
           <h1 className="mt-3 display text-4xl text-chalk sm:text-5xl">Create account</h1>

@@ -203,14 +203,14 @@ export default function GameplayPage() {
             title={forbidden ? "This run is locked" : "Could not load the run"}
             message={
               forbidden
-                ? "This session belongs to another player, or its guest token is missing from this browser. Start a fresh run to play."
+                ? "This run belongs to another player or has expired on this browser. Start a fresh run to play."
                 : sessionQuery.error.message
             }
             onRetry={() => sessionQuery.refetch()}
           />
           <div className="mt-4 flex justify-center gap-2">
             <Link to="/games" className="btn-outline btn-sm">
-              Game library
+              Game modes
             </Link>
             <Link to="/play/clutch-or-choke" className="btn-primary btn-sm">
               Start a new run
@@ -257,7 +257,7 @@ export default function GameplayPage() {
         username={user?.username}
       />
 
-      <main className="mx-auto w-full max-w-[1040px] px-4 pb-12 pt-5 sm:px-6 sm:pt-6">
+      <main className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-4 sm:px-8 sm:pt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs font-semibold tabular-nums text-mute">
@@ -265,7 +265,7 @@ export default function GameplayPage() {
             </span>
             {clip.context?.map ? <span className="chip text-chalk">{clip.context.map}</span> : null}
             {clip.context?.players ? (
-              <span className="chip border-choke/30 text-choke">{clip.context.players}</span>
+              <span className="chip border-brand/35 text-brand">{clip.context.players}</span>
             ) : null}
             {clip.context?.agent ? <span className="chip">{clip.context.agent}</span> : null}
             {clip.context?.score ? (
@@ -277,7 +277,7 @@ export default function GameplayPage() {
           <span
             aria-live="polite"
             className={cn(
-              "inline-flex items-center rounded-md border bg-ink-900 px-3 py-1 text-xs font-semibold",
+              "inline-flex items-center rounded-[3px] border bg-ink-850 px-3 py-1 text-xs font-semibold",
               statusMeta.tone,
             )}
           >
@@ -359,9 +359,9 @@ export default function GameplayPage() {
           leaderboards.
         </p>
         {!isAuthenticated ? (
-          <p className="mt-3 rounded-lg border border-signal/30 bg-signal/5 p-3 text-xs leading-relaxed text-signal">
-            Guest run: your session token is stored in this browser tab. Create an account to save
-            your history.
+          <p className="mt-3 rounded-[4px] border border-signal/30 bg-signal/5 p-3 text-xs leading-relaxed text-signal">
+            Guest run: progress stays in this browser tab only. Create an account to save your
+            match history.
           </p>
         ) : null}
         <div className="mt-4">

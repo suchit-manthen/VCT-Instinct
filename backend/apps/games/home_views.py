@@ -9,7 +9,6 @@ from apps.games.serializers import GameModePublicSerializer
 from apps.sessions.models import GameSession
 from apps.sessions.serializers import ChallengePublicSerializer
 from apps.sessions.services import get_featured_challenge
-from apps.analytics.services import community_stats
 
 
 class HomeView(APIView):
@@ -55,6 +54,5 @@ class HomeView(APIView):
                 "recent_clips": ClipGameplaySerializer(
                     recent_clips, many=True, context={"request": request}
                 ).data,
-                "stats": community_stats(),
             }
         )
