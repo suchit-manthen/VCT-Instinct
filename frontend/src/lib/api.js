@@ -1,4 +1,6 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const GUEST_TTL_MS = 24 * 60 * 60 * 1000;
+const ACTIVE_SESSION_KEY = "cc_active_session";
 
 export class ApiError extends Error {
   constructor(message, status, data) {
@@ -72,7 +74,7 @@ export async function api(path, options = {}) {
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new ApiError(
-      "The league server is unreachable. Check your connection and try again.",
+      "Can't reach VCT Instinct right now. Check your connection and try again.",
       0,
       null,
     );
@@ -97,11 +99,70 @@ export function guestTokenKey(sessionId) {
 }
 
 export function saveGuestToken(sessionId, token) {
-  if (token) sessionStorage.setItem(guestTokenKey(sessionId), token);
+  if (!token || !sessionId) return;
+  try {
+    const record = JSON.stringify({ token, exp: Date.now() + GUEST_TTL_MS });
+    localStorage.setItem(guestTokenKey(sessionId), record);
+  } catch {
+    sessionStorage.setItem(guestTokenKey(sessionId), token);
+  }
 }
 
 export function getGuestToken(sessionId) {
-  return sessionStorage.getItem(guestTokenKey(sessionId));
+  if (!sessionId) return null;
+  const key = guestTokenKey(sessionId);
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.token && (!parsed.exp || parsed.exp > Date.now())) {
+        return parsed.token;
+      }
+      localStorage.removeItem(key);
+    }
+  } catch {
+    const legacy = localStorage.getItem(key);
+    if (legacy) return legacy;
+  }
+  return sessionStorage.getItem(key);
+}
+
+export function setActiveSession(sessionId) {
+  if (!sessionId) return;
+  try {
+    localStorage.setItem(
+      ACTIVE_SESSION_KEY,
+      JSON.stringify({ id: sessionId, exp: Date.now() + GUEST_TTL_MS }),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function getActiveSession() {
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.id && (!parsed.exp || parsed.exp > Date.now())) {
+      return parsed.id;
+    }
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  } catch {
+    /* noop */
+  }
+  return null;
+}
+
+export function clearActiveSession(sessionId) {
+  try {
+    const current = getActiveSession();
+    if (!sessionId || current === sessionId) {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+    }
+  } catch {
+    /* noop */
+  }
 }
 
 export function sessionRequest(sessionId, options = {}) {

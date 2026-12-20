@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../../components/States";
 
@@ -7,6 +7,7 @@ export function PredictionPanel({
   mode,
   selected,
   onPick,
+  onReplaySetup,
   isLocking,
   error,
   basePoints,
@@ -35,24 +36,34 @@ export function PredictionPanel({
 
   return (
     <div
-      className="animate-fade-up absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-4 pb-4 pt-16 sm:px-6 sm:pb-6 sm:pt-24"
+      className="animate-fade-up border-t border-line bg-ink-850 p-4 md:absolute md:inset-x-0 md:bottom-0 md:z-20 md:border-t-0 md:bg-transparent md:bg-gradient-to-t md:from-ink-950/95 md:via-ink-950/80 md:to-transparent md:px-6 md:pb-6 md:pt-24"
       role="group"
       aria-label="Make your prediction"
     >
       <div className="mx-auto max-w-2xl">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-chalk sm:text-lg">
-            What happens next?
-          </h2>
-          <span className="font-mono text-xs tabular-nums text-mute">
-            +{points} pts
-          </span>
+          <h2 className="text-base font-bold text-chalk sm:text-lg">What happens next?</h2>
+          <div className="flex items-center gap-3">
+            {onReplaySetup ? (
+              <button
+                type="button"
+                onClick={onReplaySetup}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-mute transition-colors hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:hidden"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Replay setup
+              </button>
+            ) : null}
+            <span className="font-mono text-xs font-bold tabular-nums text-mute">
+              +{points} pts
+            </span>
+          </div>
         </div>
 
         {error ? (
           <div
             role="alert"
-            className="mb-3 flex items-center gap-2 rounded-lg border border-choke/40 bg-ink-950/95 px-3 py-2 text-xs text-choke"
+            className="mb-3 flex items-center gap-2 rounded-[3px] border border-brand/50 bg-ink-950/95 px-3 py-2 text-xs text-brand"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
@@ -80,7 +91,7 @@ export function PredictionPanel({
                 {positiveLabel}
               </span>
             </span>
-            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
+            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-75 sm:inline">
               C / ←
             </kbd>
           </button>
@@ -105,7 +116,7 @@ export function PredictionPanel({
                 {negativeLabel}
               </span>
             </span>
-            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-70 sm:inline">
+            <kbd className="hidden rounded-[2px] border border-current/25 px-1.5 py-0.5 font-mono text-xs opacity-75 sm:inline">
               X / →
             </kbd>
           </button>

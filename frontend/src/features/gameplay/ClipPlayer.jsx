@@ -20,28 +20,74 @@ export function ClipPlayer({
   reveal = null,
   phase,
   resumeKey = 0,
+  replaySetupKey = 0,
+  stageRef = null,
   onSetupEnd,
   onOutcomeEnd,
+  onReplaySetup,
   className,
 }) {
   const setupRef = useRef(null);
   const revealRef = useRef(null);
   const shellRef = useRef(null);
+  const setupBarRef = useRef(null);
+  const revealBarRef = useRef(null);
   const setupFired = useRef(false);
   const endFired = useRef(false);
+  const lastWholeSecRef = useRef(-1);
 
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [error, setError] = useState(null);
   const [needsGesture, setNeedsGesture] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const [clockSec, setClockSec] = useState(0);
   const [setupDuration, setSetupDuration] = useState(clip?.setup_duration || 0);
   const [revealDuration, setRevealDuration] = useState(reveal?.reveal_duration || 0);
   const [attempt, setAttempt] = useState(0);
 
   const isRevealActive = phase === "reveal" || phase === "result";
   const activeRef = isRevealActive ? revealRef : setupRef;
+
+  const safeSetupDur = Math.max(0.1, setupDuration || clip?.setup_duration || 1);
+  const safeRevealDur = Math.max(0.1, revealDuration || reveal?.reveal_duration || 1);
+
+  const paintTimeline = useCallback(
+    (curElapsed) => {
+      let setupPct = 0;
+      let revealPct = 0;
+      if (phase === "setup") {
+        setupPct = Math.min(PAUSE_MARK_PCT, (curElapsed / safeSetupDur) * PAUSE_MARK_PCT);
+      } else if (phase === "predicting" || phase === "locked") {
+        setupPct = PAUSE_MARK_PCT;
+      } else if (phase === "reveal") {
+        setupPct = PAUSE_MARK_PCT;
+        revealPct = Math.min(
+          100 - PAUSE_MARK_PCT,
+          (curElapsed / safeRevealDur) * (100 - PAUSE_MARK_PCT),
+        );
+      } else if (phase === "result") {
+        setupPct = PAUSE_MARK_PCT;
+        revealPct = 100 - PAUSE_MARK_PCT;
+      }
+      if (setupBarRef.current) {
+        setupBarRef.current.style.width = `${setupPct}%`;
+      }
+      if (revealBarRef.current) {
+        revealBarRef.current.style.width = `${revealPct}%`;
+      }
+      const displaySec = Math.floor(
+        isRevealActive
+          ? safeSetupDur + Math.min(curElapsed, safeRevealDur)
+          : Math.min(curElapsed, safeSetupDur),
+      );
+      if (displaySec !== lastWholeSecRef.current) {
+        lastWholeSecRef.current = displaySec;
+        setClockSec(displaySec);
+      }
+    },
+    [phase, isRevealActive, safeSetupDur, safeRevealDur],
+  );
 
   const attemptPlay = useCallback(
     async (targetRef) => {
@@ -59,23 +105,49 @@ export function ClipPlayer({
     [muted],
   );
 
-  const toggleMute = () => {
+  const toggleMute = useCallback(() => {
     setMuted((current) => {
       const next = !current;
       if (setupRef.current) setupRef.current.muted = next;
       if (revealRef.current) revealRef.current.muted = next;
       return next;
     });
-  };
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    if (phase !== "setup" && phase !== "reveal") return;
+    const video = activeRef.current;
+    if (!video) return;
+    if (video.paused) attemptPlay(activeRef);
+    else video.pause();
+  }, [phase, activeRef, attemptPlay]);
+
+  const replayCurrent = useCallback(() => {
+    const video = activeRef.current;
+    if (!video) return;
+    if (isRevealActive) {
+      endFired.current = false;
+    } else {
+      setupFired.current = false;
+    }
+    try {
+      video.currentTime = 0;
+    } catch {
+      /* noop */
+    }
+    paintTimeline(0);
+    attemptPlay(activeRef);
+  }, [activeRef, isRevealActive, paintTimeline, attemptPlay]);
 
   useEffect(() => {
     setupFired.current = false;
     endFired.current = false;
+    lastWholeSecRef.current = -1;
     setPlaying(false);
     setBuffering(true);
     setError(null);
     setNeedsGesture(false);
-    setElapsed(0);
+    setClockSec(0);
     setSetupDuration(clip?.setup_duration || 0);
     setRevealDuration(0);
   }, [clip?.id, attempt, clip?.setup_duration]);
@@ -86,20 +158,38 @@ export function ClipPlayer({
     }
   }, [reveal?.reveal_duration]);
 
-  // Smooth 60fps progress updates via requestAnimationFrame while playing.
+  // Replay setup from start when user clicks "Replay setup" during predicting
   useEffect(() => {
-    if (phase !== "setup" && phase !== "reveal") return undefined;
+    if (!replaySetupKey) return;
+    const video = setupRef.current;
+    if (!video) return;
+    setupFired.current = false;
+    try {
+      video.currentTime = 0;
+    } catch {
+      /* noop */
+    }
+    paintTimeline(0);
+    attemptPlay(setupRef);
+  }, [replaySetupKey, paintTimeline, attemptPlay]);
+
+  // Direct DOM timeline painting inside rAF (0 React re-renders per frame; clock state only at 1 Hz).
+  useEffect(() => {
+    if (phase !== "setup" && phase !== "reveal") {
+      paintTimeline(phase === "result" ? safeRevealDur : safeSetupDur);
+      return undefined;
+    }
     let rafId;
     const tick = () => {
       const video = (phase === "reveal" ? revealRef : setupRef).current;
       if (video && !video.paused) {
-        setElapsed(video.currentTime);
+        paintTimeline(video.currentTime);
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [phase]);
+  }, [phase, paintTimeline, safeSetupDur, safeRevealDur]);
 
   // Pause active video during predicting/locked/result.
   useEffect(() => {
@@ -119,23 +209,46 @@ export function ClipPlayer({
     const video = revealRef.current;
     if (!video) return;
     endFired.current = false;
-    setElapsed(0);
-    setBuffering(video.readyState < 3);
     try {
       video.currentTime = 0;
     } catch {
       /* noop */
     }
+    paintTimeline(0);
     attemptPlay(revealRef);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, resumeKey, reveal?.reveal_url]);
+  }, [phase, resumeKey, reveal?.reveal_url, attemptPlay, paintTimeline]);
+
+  // Keyboard shortcuts during playback & predicting: Space (play/pause), M (mute), R (replay)
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = event.target?.tagName;
+      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag)) return;
+      const k = event.key.toLowerCase();
+      if (k === "m") {
+        event.preventDefault();
+        toggleMute();
+      } else if (event.key === " " && (phase === "setup" || phase === "reveal")) {
+        event.preventDefault();
+        togglePlay();
+      } else if (k === "r") {
+        if (phase === "predicting" && onReplaySetup) {
+          event.preventDefault();
+          onReplaySetup();
+        } else if (phase === "setup" || phase === "reveal") {
+          event.preventDefault();
+          replayCurrent();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, toggleMute, togglePlay, replayCurrent, onReplaySetup]);
 
   const handleSetupMetadata = () => {
     const video = setupRef.current;
     if (!video) return;
-    video.playbackRate = 1;
-    video.defaultPlaybackRate = 1;
-    if (video.duration && Number.isFinite(video.duration)) {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
       setSetupDuration(video.duration);
     }
     setBuffering(false);
@@ -145,20 +258,17 @@ export function ClipPlayer({
   };
 
   const handleSetupEnded = () => {
+    if (setupFired.current) return;
+    setupFired.current = true;
     setPlaying(false);
-    if (setupDuration) setElapsed(setupDuration);
-    if (phase === "setup" && !setupFired.current) {
-      setupFired.current = true;
-      onSetupEnd?.();
-    }
+    paintTimeline(safeSetupDur);
+    onSetupEnd?.();
   };
 
   const handleRevealMetadata = () => {
     const video = revealRef.current;
     if (!video) return;
-    video.playbackRate = 1;
-    video.defaultPlaybackRate = 1;
-    if (video.duration && Number.isFinite(video.duration)) {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
       setRevealDuration(video.duration);
     }
     if (phase === "reveal") {
@@ -168,40 +278,15 @@ export function ClipPlayer({
   };
 
   const handleRevealEnded = () => {
+    if (endFired.current) return;
+    endFired.current = true;
     setPlaying(false);
-    if (revealDuration) setElapsed(revealDuration);
-    if (phase === "reveal" && !endFired.current) {
-      endFired.current = true;
-      onOutcomeEnd?.();
-    }
-  };
-
-  const togglePlay = () => {
-    const video = activeRef.current;
-    if (!video) return;
-    if (video.paused) attemptPlay(activeRef);
-    else video.pause();
-  };
-
-  const replayCurrent = () => {
-    const video = activeRef.current;
-    if (!video) return;
-    if (!isRevealActive) {
-      setupFired.current = false;
-    } else {
-      endFired.current = false;
-    }
-    try {
-      video.currentTime = 0;
-    } catch {
-      /* noop */
-    }
-    setElapsed(0);
-    attemptPlay(activeRef);
+    paintTimeline(safeRevealDur);
+    onOutcomeEnd?.();
   };
 
   const enterFullscreen = async () => {
-    const element = shellRef.current;
+    const element = stageRef?.current || shellRef.current;
     if (!element) return;
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -219,37 +304,7 @@ export function ClipPlayer({
     setAttempt((value) => value + 1);
   };
 
-  // Single unified continuous timeline math:
-  // - Setup fills 0% -> PAUSE_MARK_PCT
-  // - Predicting / Locked holds cleanly at PAUSE_MARK_PCT
-  // - Reveal smoothly fills PAUSE_MARK_PCT -> 100%
-  // - Result holds at 100%
-  const safeSetupDur = Math.max(0.1, setupDuration || clip?.setup_duration || 1);
-  const safeRevealDur = Math.max(0.1, revealDuration || reveal?.reveal_duration || 1);
-
-  let setupFillPct = 0;
-  let revealFillPct = 0;
-  if (phase === "setup") {
-    setupFillPct = Math.min(PAUSE_MARK_PCT, (elapsed / safeSetupDur) * PAUSE_MARK_PCT);
-  } else if (phase === "predicting" || phase === "locked") {
-    setupFillPct = PAUSE_MARK_PCT;
-  } else if (phase === "reveal") {
-    setupFillPct = PAUSE_MARK_PCT;
-    revealFillPct = Math.min(
-      100 - PAUSE_MARK_PCT,
-      (elapsed / safeRevealDur) * (100 - PAUSE_MARK_PCT),
-    );
-  } else if (phase === "result") {
-    setupFillPct = PAUSE_MARK_PCT;
-    revealFillPct = 100 - PAUSE_MARK_PCT;
-  }
-
-  // Continuous clock: 0:00 -> setupDur during setup, then setupDur -> (setupDur + revealDur) during reveal
-  const displayElapsed = isRevealActive
-    ? safeSetupDur + Math.min(elapsed, safeRevealDur)
-    : Math.min(elapsed, safeSetupDur);
   const displayTotal = isRevealActive ? safeSetupDur + safeRevealDur : null;
-
   const showControls = phase === "setup" || phase === "reveal";
 
   return (
@@ -264,8 +319,10 @@ export function ClipPlayer({
             ref={setupRef}
             src={clip?.setup_url}
             poster={clip?.poster_url}
+            onClick={showControls ? togglePlay : undefined}
             className={cn(
               "absolute inset-0 h-full w-full object-contain transition-opacity duration-150",
+              showControls && "cursor-pointer",
               isRevealActive ? "pointer-events-none opacity-0" : "opacity-100",
             )}
             playsInline
@@ -291,7 +348,7 @@ export function ClipPlayer({
             }}
             onTimeUpdate={() => {
               if (!isRevealActive && setupRef.current) {
-                setElapsed(setupRef.current.currentTime);
+                paintTimeline(setupRef.current.currentTime);
               }
             }}
             onEnded={handleSetupEnded}
@@ -305,8 +362,10 @@ export function ClipPlayer({
               key={`reveal-${attempt}-${reveal.reveal_url}`}
               ref={revealRef}
               src={reveal.reveal_url}
+              onClick={showControls ? togglePlay : undefined}
               className={cn(
                 "absolute inset-0 h-full w-full object-contain transition-opacity duration-150",
+                showControls && "cursor-pointer",
                 isRevealActive ? "opacity-100" : "pointer-events-none opacity-0",
               )}
               playsInline
@@ -332,7 +391,7 @@ export function ClipPlayer({
               }}
               onTimeUpdate={() => {
                 if (isRevealActive && revealRef.current) {
-                  setElapsed(revealRef.current.currentTime);
+                  paintTimeline(revealRef.current.currentTime);
                 }
               }}
               onEnded={handleRevealEnded}
@@ -349,21 +408,41 @@ export function ClipPlayer({
       <div className="pointer-events-none absolute inset-0 video-shade" />
 
       {!showControls && !error && (phase === "predicting" || phase === "locked") ? (
-        <button
-          type="button"
-          onClick={toggleMute}
-          className="absolute right-3 top-3 z-30 flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/75 px-2.5 py-1.5 text-xs font-medium text-chalk backdrop-blur transition-colors hover:border-white/40 sm:right-4 sm:top-4"
-          aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
-        >
-          {muted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          {muted ? "Muted" : "Sound"}
-        </button>
+        <div className="absolute right-3 top-3 z-30 flex items-center gap-2 sm:right-4 sm:top-4">
+          {phase === "predicting" && onReplaySetup ? (
+            <button
+              type="button"
+              onClick={onReplaySetup}
+              className="flex min-h-[40px] items-center gap-1.5 rounded-[3px] border border-chalk/25 bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-chalk backdrop-blur transition-colors hover:border-chalk/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              aria-label="Replay setup clip"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Replay setup</span>
+              <kbd className="hidden rounded-[2px] border border-line px-1 font-mono text-xs text-mute sm:inline">
+                R
+              </kbd>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={toggleMute}
+            className="flex min-h-[40px] items-center gap-1.5 rounded-[3px] border border-chalk/25 bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-chalk backdrop-blur transition-colors hover:border-chalk/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {muted ? "Muted" : "Sound"}
+          </button>
+        </div>
       ) : null}
 
       {buffering && !error ? (
-        <div className="absolute right-3 top-3 flex items-center gap-2 rounded-md border border-white/15 bg-black/70 px-2.5 py-1.5 text-chalk sm:right-4 sm:top-4">
-          <Spinner className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">Buffering</span>
+        <div className="absolute left-3 top-3 z-30 flex items-center gap-2 rounded-[3px] border border-line bg-ink-950/85 px-3 py-1.5 text-chalk sm:left-4 sm:top-4">
+          <Spinner className="h-3.5 w-3.5 text-brand" />
+          <span className="text-xs font-semibold">Buffering</span>
         </div>
       ) : null}
 
@@ -371,9 +450,9 @@ export function ClipPlayer({
         <button
           type="button"
           onClick={() => attemptPlay(activeRef)}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-[2px]"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-ink-950/65 backdrop-blur-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/60 text-chalk">
+          <span className="flex h-16 w-16 items-center justify-center rounded-[4px] border border-chalk/35 bg-ink-950/85 text-chalk">
             <Play className="ml-1 h-6 w-6 fill-current" aria-hidden="true" />
           </span>
           <span className="text-sm font-semibold text-chalk">
@@ -384,7 +463,7 @@ export function ClipPlayer({
 
       {error ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-ink-950/95 px-6 text-center">
-          <AlertTriangle className="h-7 w-7 text-choke" aria-hidden="true" />
+          <AlertTriangle className="h-7 w-7 text-brand" aria-hidden="true" />
           <div>
             <p className="font-display text-2xl uppercase text-chalk">Clip playback failed</p>
             <p className="mt-2 max-w-sm text-sm text-mute">{error}</p>
@@ -396,21 +475,21 @@ export function ClipPlayer({
       ) : null}
 
       {showControls && !error ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
-          {/* Unified single timeline with clear prediction pause marker */}
-          <div className="relative mb-3 h-1.5 w-full rounded-full bg-white/20">
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-ink-950/95 via-ink-950/50 to-transparent px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
+          {/* Unified single timeline with neutral Warm Chalk fill and Signal Gold pause marker */}
+          <div className="relative mb-3 h-1.5 w-full rounded-[2px] bg-chalk/20">
             <div
-              className="absolute inset-y-0 left-0 rounded-l-full bg-clutch"
-              style={{ width: `${setupFillPct}%` }}
+              ref={setupBarRef}
+              className="absolute inset-y-0 left-0 rounded-l-[2px] bg-chalk"
+              style={{ width: "0%" }}
             />
-            {revealFillPct > 0 ? (
-              <div
-                className="absolute inset-y-0 rounded-r-full bg-choke"
-                style={{ left: `${PAUSE_MARK_PCT}%`, width: `${revealFillPct}%` }}
-              />
-            ) : null}
             <div
-              className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-signal shadow-sm"
+              ref={revealBarRef}
+              className="absolute inset-y-0 rounded-r-[2px] bg-chalk/75"
+              style={{ left: `${PAUSE_MARK_PCT}%`, width: "0%" }}
+            />
+            <div
+              className="absolute -top-1 h-3.5 w-0.5 bg-signal shadow-sm"
               style={{ left: `${PAUSE_MARK_PCT}%` }}
               title="Prediction pause"
             />
@@ -421,7 +500,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={togglePlay}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-chalk transition-colors hover:bg-white/10"
+                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk transition-colors hover:bg-chalk/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label={playing ? "Pause clip" : "Play clip"}
               >
                 {playing ? (
@@ -433,25 +512,25 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={replayCurrent}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
+                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label={isRevealActive ? "Replay reveal" : "Replay setup from start"}
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={toggleMute}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
+                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
               >
                 {muted ? (
-                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
-              <span className="ml-2 font-mono text-xs tabular-nums text-white/80">
-                {formatClock(displayElapsed)}
+              <span className="ml-2 font-mono text-xs tabular-nums text-chalk/85">
+                {formatClock(clockSec)}
                 {displayTotal != null ? ` / ${formatClock(displayTotal)}` : ""}
               </span>
             </div>
@@ -460,7 +539,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={enterFullscreen}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-chalk"
+                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 aria-label="Toggle fullscreen"
               >
                 <Expand className="h-4 w-4" aria-hidden="true" />

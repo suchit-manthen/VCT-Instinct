@@ -34,7 +34,7 @@ export function Footer() {
       </div>
 
       <div className="site-container pb-6">
-        <p className="max-w-3xl text-xs leading-relaxed text-mute/75">
+        <p className="max-w-3xl text-xs leading-relaxed text-mute">
           Unofficial fan project built around VALORANT Champions Tour clips. Not affiliated with or
           endorsed by Riot Games.
         </p>

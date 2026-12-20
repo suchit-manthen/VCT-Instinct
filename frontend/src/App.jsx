@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./providers/AuthProvider";
@@ -5,15 +6,19 @@ import { ToastProvider } from "./providers/ToastProvider";
 import { ScrollToTop, SiteLayout } from "./components/layout/SiteLayout";
 import { LoadingState } from "./components/States";
 import HomePage from "./pages/HomePage";
-import GamesPage from "./pages/GamesPage";
-import StartGamePage from "./pages/StartGamePage";
 import GameplayPage from "./pages/GameplayPage";
-import ResultsPage from "./pages/ResultsPage";
-import LeaderboardPage from "./pages/LeaderboardPage";
-import ProfilePage from "./pages/ProfilePage";
-import { LoginPage, RegisterPage } from "./pages/AuthPages";
-import StudioPage from "./pages/StudioPage";
-import NotFoundPage from "./pages/NotFoundPage";
+
+const GamesPage = lazy(() => import("./pages/GamesPage"));
+const StartGamePage = lazy(() => import("./pages/StartGamePage"));
+const ResultsPage = lazy(() => import("./pages/ResultsPage"));
+const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const LoginPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() =>
+  import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })),
+);
+const StudioPage = lazy(() => import("./pages/StudioPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,22 +47,24 @@ export default function App() {
         <AuthProvider>
           <ToastProvider>
             <ScrollToTop />
-            <Routes>
-              <Route element={<SiteLayout />}>
-                <Route index element={<HomePage />} />
-                <Route path="games" element={<GamesPage />} />
-                <Route path="play/:slug" element={<StartGamePage />} />
-                <Route path="results/:sessionId" element={<ResultsPage />} />
-                <Route path="leaderboard" element={<LeaderboardPage />} />
-                <Route path="profile" element={<MyProfileRedirect />} />
-                <Route path="profile/:username" element={<ProfilePage />} />
-                <Route path="login" element={<LoginPage />} />
-                <Route path="register" element={<RegisterPage />} />
-                <Route path="studio" element={<StudioPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-              <Route path="/session/:sessionId" element={<GameplayPage />} />
-            </Routes>
+            <Suspense fallback={<LoadingState label="Loading view" full />}>
+              <Routes>
+                <Route element={<SiteLayout />}>
+                  <Route index element={<HomePage />} />
+                  <Route path="games" element={<GamesPage />} />
+                  <Route path="play/:slug" element={<StartGamePage />} />
+                  <Route path="results/:sessionId" element={<ResultsPage />} />
+                  <Route path="leaderboard" element={<LeaderboardPage />} />
+                  <Route path="profile" element={<MyProfileRedirect />} />
+                  <Route path="profile/:username" element={<ProfilePage />} />
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="register" element={<RegisterPage />} />
+                  <Route path="studio" element={<StudioPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+                <Route path="/session/:sessionId" element={<GameplayPage />} />
+              </Routes>
+            </Suspense>
           </ToastProvider>
         </AuthProvider>
       </BrowserRouter>

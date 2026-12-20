@@ -1,15 +1,11 @@
 import { Link } from "react-router-dom";
 import { cn } from "../lib/utils";
 
-export function Logo({ compact = false, className, to = "/" }) {
-  return (
-    <Link
-      to={to}
-      aria-label="VCT Instinct home"
-      className={cn("group inline-flex items-center gap-2.5", className)}
-    >
+export function Logo({ compact = false, className, to = "/", onClick }) {
+  const content = (
+    <>
       <LogoMark className="h-7 w-7 shrink-0" />
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col leading-none text-left">
         <span className="font-display text-lg uppercase tracking-[0.05em] text-chalk">
           <span className="text-brand">VCT</span> INSTINCT
         </span>
@@ -19,6 +15,25 @@ export function Logo({ compact = false, className, to = "/" }) {
           </span>
         ) : null}
       </span>
+    </>
+  );
+
+  const classes = cn(
+    "group inline-flex items-center gap-2.5 rounded-[3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+    className,
+  );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label="Leave run" className={classes}>
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link to={to} aria-label="VCT Instinct home" className={classes}>
+      {content}
     </Link>
   );
 }

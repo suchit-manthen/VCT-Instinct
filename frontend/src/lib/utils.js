@@ -65,7 +65,7 @@ export const difficultyLabel = {
 };
 
 export function modeAccent(mode) {
-  return mode?.accent || "#37f3a1";
+  return mode?.accent || "#FF4655";
 }
 
 export function ratingTone(score) {

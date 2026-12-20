@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
   CheckCircle2,
   Copy,
   Download,
   Home,
+  Image,
   Play,
   Share2,
   Trophy,
   XCircle,
 } from "lucide-react";
-import { api, getGuestToken, saveGuestToken } from "../lib/api";
+import { api, getGuestToken } from "../lib/api";
+import { useStartRun } from "../lib/useStartRun";
 import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
 import { cn, formatNumber, ratingTone } from "../lib/utils";
@@ -28,6 +30,12 @@ function ShareModal({ open, onClose, results }) {
   const [imageUrl, setImageUrl] = useState(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+
+  const canNativeShare = typeof navigator !== "undefined" && Boolean(navigator.share);
+  const canCopyImage =
+    typeof navigator !== "undefined" &&
+    typeof window !== "undefined" &&
+    Boolean(navigator.clipboard?.write && window.ClipboardItem);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -69,20 +77,30 @@ function ShareModal({ open, onClose, results }) {
     push({ title: "Card downloaded", tone: "success" });
   };
 
-  const copy = async () => {
+  const copySummary = async () => {
     try {
       await navigator.clipboard.writeText(resultShareText(results));
-      push({ title: "Result copied to clipboard", tone: "success" });
+      push({ title: "Result summary copied", description: "Paste straight into Discord or chat.", tone: "success" });
     } catch {
       push({ title: "Clipboard unavailable", description: "Download the PNG instead.", tone: "error" });
     }
   };
 
-  const nativeShare = async () => {
-    if (!navigator.share) {
-      await copy();
+  const copyImage = async () => {
+    if (!blob || !canCopyImage) {
+      download();
       return;
     }
+    try {
+      await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+      push({ title: "Card image copied", description: "Ctrl+V straight into Discord.", tone: "success" });
+    } catch {
+      download();
+    }
+  };
+
+  const nativeShare = async () => {
+    if (!canNativeShare) return;
     try {
       const file = blob ? new File([blob], "vct-instinct.png", { type: "image/png" }) : null;
       if (file && navigator.canShare?.({ files: [file] })) {
@@ -108,30 +126,40 @@ function ShareModal({ open, onClose, results }) {
       open={open}
       onClose={onClose}
       title="Share your result"
-      subtitle="1200 × 630 result card for Discord or social."
+      subtitle="1200 × 630 spoiler-free scorecard for Discord or social."
       width="max-w-3xl"
       footer={
         <>
-          <button type="button" onClick={copy} className="btn-ghost btn-sm">
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy text
+          <button type="button" onClick={copySummary} className="btn-ghost btn-sm">
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy summary
           </button>
           <button type="button" onClick={download} disabled={!ready} className="btn-outline btn-sm">
             <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download PNG
           </button>
-          <button type="button" onClick={nativeShare} disabled={!ready} className="btn-primary btn-sm">
-            <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share
-          </button>
+          {canNativeShare ? (
+            <button type="button" onClick={nativeShare} disabled={!ready} className="btn-primary btn-sm">
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share
+            </button>
+          ) : (
+            <button type="button" onClick={copyImage} disabled={!ready} className="btn-primary btn-sm">
+              <Image className="h-3.5 w-3.5" aria-hidden="true" /> Copy image
+            </button>
+          )}
         </>
       }
     >
-      <div className="flex aspect-[1200/630] items-center justify-center overflow-hidden rounded-lg border border-line bg-ink-950">
+      <div className="flex aspect-[1200/630] items-center justify-center overflow-hidden rounded-[4px] border border-line bg-ink-950">
         {busy || !imageUrl ? (
           <div className="flex flex-col items-center gap-3">
-            <Spinner className="h-5 w-5 text-clutch" />
+            <Spinner className="h-5 w-5 text-brand" />
             <p className="text-xs text-mute">Building share card…</p>
           </div>
         ) : (
-          <img src={imageUrl} alt="Shareable result card" className="max-h-full w-full object-contain" />
+          <img
+            src={imageUrl}
+            alt="Shareable VCT Instinct result card"
+            className="max-h-full w-full object-contain"
+          />
         )}
       </div>
     </Modal>
@@ -140,14 +168,14 @@ function ShareModal({ open, onClose, results }) {
 
 export default function ResultsPage() {
   const { sessionId } = useParams();
-  const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
-  const { push } = useToast();
+  const startRun = useStartRun();
   const [shareOpen, setShareOpen] = useState(false);
 
   const resultsQuery = useQuery({
     queryKey: ["results", sessionId],
-    queryFn: () => api(`/api/sessions/${sessionId}/results/`, { guestToken: getGuestToken(sessionId) }),
+    queryFn: () =>
+      api(`/api/sessions/${sessionId}/results/`, { guestToken: getGuestToken(sessionId) }),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -155,21 +183,6 @@ export default function ResultsPage() {
   usePageTitle(
     resultsQuery.data ? `${resultsQuery.data.total_score} pts · Results` : "Results",
   );
-
-  const playAgain = useMutation({
-    mutationFn: (modeSlug) =>
-      api("/api/sessions/start/", {
-        method: "POST",
-        body: { game_mode: modeSlug },
-      }),
-    onSuccess: (session) => {
-      if (session.guest_token) saveGuestToken(session.id, session.guest_token);
-      navigate(`/session/${session.id}`, { replace: true });
-    },
-    onError: (error) => {
-      push({ title: "Could not start another run", description: error.message, tone: "error" });
-    },
-  });
 
   if (resultsQuery.isLoading) return <LoadingState label="Loading results" full />;
   if (resultsQuery.isError) {
@@ -179,15 +192,20 @@ export default function ResultsPage() {
           title={resultsQuery.error?.status === 403 ? "This result is private" : "Results unavailable"}
           message={
             resultsQuery.error?.status === 403
-              ? "Guest results require the browser token from the run. Create an account to save history."
+              ? "Guest results are only viewable on the browser where the run was played. Create an account to save permanent history."
               : resultsQuery.error.message
           }
           onRetry={() => resultsQuery.refetch()}
         />
-        <div className="mt-4 flex justify-center">
-          <Link to="/play/clutch-or-choke" className="btn-primary">
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={() => startRun.mutate({})}
+            disabled={startRun.isPending}
+            className="btn-primary"
+          >
             <Play className="h-4 w-4 fill-current" aria-hidden="true" /> Start a run
-          </Link>
+          </button>
         </div>
       </div>
     );
@@ -200,18 +218,25 @@ export default function ResultsPage() {
     answer === "positive" ? mode?.positive_label || "CLUTCH" : mode?.negative_label || "CHOKE";
   const playerName = results.player?.display_name || "Guest";
 
-  // Per-outcome accuracy breakdown (Clutch clips vs Choke clips)
-  const clutchRounds = rounds.filter((r) => r.prediction?.correct_answer === "positive");
-  const chokeRounds = rounds.filter((r) => r.prediction?.correct_answer === "negative");
+  const clutchRounds = rounds.filter(
+    (r) => (r.reveal?.correct_answer || r.prediction?.correct_answer) === "positive",
+  );
+  const chokeRounds = rounds.filter(
+    (r) => (r.reveal?.correct_answer || r.prediction?.correct_answer) === "negative",
+  );
   const clutchHits = clutchRounds.filter((r) => r.prediction?.is_correct).length;
   const chokeHits = chokeRounds.filter((r) => r.prediction?.is_correct).length;
+  const strongRun = (results.accuracy || 0) >= 60;
 
   return (
-    <main>
-      <section className="border-b border-line/70">
+    <div>
+      <section className="border-b border-line bg-ink-900">
         <div className="site-container py-10 sm:py-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/" className="inline-flex items-center gap-2 text-xs font-medium text-mute hover:text-chalk">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-mute hover:text-chalk"
+            >
               <Home className="h-3.5 w-3.5" aria-hidden="true" /> Home
             </Link>
             {results.challenge ? (
@@ -221,19 +246,23 @@ export default function ResultsPage() {
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
             <div>
-              <p className="eyebrow text-clutch">Run complete · {mode?.title}</p>
-              <div className="mt-3 flex flex-wrap items-baseline gap-4">
+              <div className="flex flex-wrap items-baseline gap-4">
                 <p className="font-display text-[clamp(4rem,10vw,7.5rem)] leading-[0.88] tabular-nums text-chalk">
                   {formatNumber(results.total_score)}
                 </p>
                 <div>
-                  <span className="block text-sm font-semibold text-clutch">points</span>
+                  <span className="block text-sm font-bold text-brand">points</span>
                   <span className="font-mono text-xs tabular-nums text-mute">
                     {results.correct_predictions}/{results.total_rounds} correct ({results.accuracy}%)
                   </span>
                 </div>
               </div>
-              <h1 className={cn("mt-3 font-display text-3xl uppercase", ratingTone(results.total_score))}>
+              <h1
+                className={cn(
+                  "mt-3 font-display text-3xl uppercase",
+                  ratingTone(results.total_score),
+                )}
+              >
                 {results.rating}
               </h1>
 
@@ -245,10 +274,10 @@ export default function ResultsPage() {
                     <span
                       key={r.clip.id}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-semibold tabular-nums",
+                        "inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1.5 font-mono text-xs font-bold tabular-nums",
                         hit
-                          ? "border-clutch/40 bg-clutch/10 text-clutch"
-                          : "border-choke/40 bg-choke/10 text-choke",
+                          ? "border-clutch/45 bg-clutch/10 text-clutch"
+                          : "border-brand/45 bg-brand/10 text-brand",
                       )}
                     >
                       {hit ? (
@@ -265,11 +294,11 @@ export default function ResultsPage() {
               <div className="mt-7 flex flex-wrap gap-2.5">
                 <button
                   type="button"
-                  onClick={() => playAgain.mutate(mode.slug)}
-                  disabled={playAgain.isPending}
+                  onClick={() => startRun.mutate({ slug: mode?.slug || "clutch-or-choke" })}
+                  disabled={startRun.isPending}
                   className="btn-primary"
                 >
-                  {playAgain.isPending ? (
+                  {startRun.isPending ? (
                     <Spinner className="h-4 w-4" />
                   ) : (
                     <Play className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -285,11 +314,11 @@ export default function ResultsPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-line bg-ink-900 p-5 sm:p-6">
+            <div className="rounded-[4px] border border-line bg-ink-850 p-5 sm:p-6">
               <div className="flex items-center gap-3 border-b border-line pb-4">
                 <Avatar name={playerName} src={results.player?.avatar_url} size="sm" />
                 <div>
-                  <p className="text-sm font-semibold text-chalk">{playerName}</p>
+                  <p className="text-sm font-bold text-chalk">{playerName}</p>
                   <p className="text-xs text-mute">
                     {results.is_guest ? "Guest run (unranked)" : "Ranked run saved to profile"}
                   </p>
@@ -307,7 +336,7 @@ export default function ResultsPage() {
                 </div>
                 <div>
                   <dt className="text-xs text-mute">Choke accuracy</dt>
-                  <dd className="mt-1 font-mono text-lg font-bold tabular-nums text-choke">
+                  <dd className="mt-1 font-mono text-lg font-bold tabular-nums text-brand">
                     {chokeRounds.length
                       ? `${chokeHits}/${chokeRounds.length} (${Math.round((chokeHits / chokeRounds.length) * 100)}%)`
                       : "—"}
@@ -333,11 +362,12 @@ export default function ResultsPage() {
 
       <div className="site-container py-10 sm:py-12">
         {results.is_guest ? (
-          <div className="mb-8 flex flex-col justify-between gap-4 rounded-xl border border-signal/30 bg-signal/5 p-5 sm:flex-row sm:items-center">
+          <div className="mb-8 flex flex-col justify-between gap-4 rounded-[4px] border border-signal/35 bg-signal/5 p-5 sm:flex-row sm:items-center">
             <div>
-              <p className="text-sm font-semibold text-signal">Save your next run to the leaderboard</p>
+              <p className="text-sm font-bold text-signal">Save your next run to the leaderboard</p>
               <p className="mt-1 text-xs leading-relaxed text-mute">
-                Guest runs are great for practice, but only signed-in accounts keep XP and rankings.
+                Guest runs work right away for practice, while signed-in accounts keep permanent XP
+                and rankings.
               </p>
             </div>
             <Link to="/register" className="btn-primary btn-sm shrink-0">
@@ -350,40 +380,45 @@ export default function ResultsPage() {
           <section>
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="display text-2xl text-chalk sm:text-3xl">Round breakdown</h2>
-              <span className="font-mono text-xs tabular-nums text-mute">{rounds.length} clips</span>
+              <span className="font-mono text-xs tabular-nums text-mute">{rounds.length} rounds</span>
             </div>
-            <div className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line bg-ink-900">
+            <div className="divide-y divide-line/70 overflow-hidden rounded-[4px] border border-line bg-ink-850">
               {rounds.map((round) => {
                 const prediction = round.prediction;
                 const correct = prediction?.is_correct;
+                const actualAnswer = round.reveal?.correct_answer || prediction?.correct_answer;
                 return (
                   <div
                     key={round.clip.id}
                     className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4"
                   >
-                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md border border-line bg-black">
+                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-[3px] border border-line bg-black">
                       {round.clip.poster_url ? (
                         <img
                           src={round.clip.poster_url}
                           alt=""
-                          className="h-full w-full object-cover opacity-80"
+                          className="h-full w-full object-cover opacity-85"
                           loading="lazy"
                         />
                       ) : null}
-                      <span className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-xs tabular-nums text-chalk">
+                      <span className="absolute left-1.5 top-1.5 rounded-[2px] bg-ink-950/85 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-chalk">
                         {round.order}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-chalk">{round.clip.title}</p>
+                      <p className="truncate text-sm font-bold text-chalk">
+                        {round.reveal?.title || round.clip.title}
+                      </p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-mute">
                         {round.clip.context?.map ? <span>{round.clip.context.map}</span> : null}
-                        {round.clip.context?.players ? <span>· {round.clip.context.players}</span> : null}
-                        <span className={correct ? "font-semibold text-clutch" : "font-semibold text-choke"}>
+                        {round.clip.context?.players ? (
+                          <span className="font-mono tabular-nums">· {round.clip.context.players}</span>
+                        ) : null}
+                        <span className={correct ? "font-semibold text-clutch" : "font-semibold text-brand"}>
                           · Called {labelFor(prediction?.selected_answer)}
                         </span>
-                        {!correct ? (
-                          <span>· Outcome: {labelFor(prediction?.correct_answer)}</span>
+                        {!correct && actualAnswer ? (
+                          <span>· Outcome: {labelFor(actualAnswer)}</span>
                         ) : null}
                       </div>
                     </div>
@@ -391,7 +426,7 @@ export default function ResultsPage() {
                       <span
                         className={cn(
                           "font-mono text-base font-bold tabular-nums",
-                          correct ? "text-clutch" : "text-choke",
+                          correct ? "text-clutch" : "text-brand",
                         )}
                       >
                         +{prediction?.points_awarded || 0}
@@ -408,8 +443,8 @@ export default function ResultsPage() {
           </section>
 
           <aside className="space-y-4">
-            <div className="rounded-xl border border-line bg-ink-900 p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-mute">
+            <div className="rounded-[4px] border border-line bg-ink-850 p-5">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-mute">
                 Score breakdown
               </h3>
               <dl className="mt-4 space-y-2.5 text-sm">
@@ -431,9 +466,14 @@ export default function ResultsPage() {
                     +{results.score_breakdown?.perfect_bonus ?? 0}
                   </dd>
                 </div>
-                <div className="flex justify-between border-t border-line pt-2.5 font-semibold text-chalk">
+                <div className="flex justify-between border-t border-line pt-2.5 font-bold text-chalk">
                   <dt>Total</dt>
-                  <dd className="font-mono tabular-nums text-clutch">
+                  <dd
+                    className={cn(
+                      "font-mono tabular-nums",
+                      strongRun ? "text-clutch" : "text-chalk",
+                    )}
+                  >
                     {formatNumber(results.total_score)}
                   </dd>
                 </div>
@@ -441,19 +481,19 @@ export default function ResultsPage() {
             </div>
 
             {results.achievements?.length ? (
-              <div className="rounded-xl border border-line bg-ink-900 p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-mute">
+              <div className="rounded-[4px] border border-line bg-ink-850 p-5">
+                <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-mute">
                   Achievements
                 </h3>
                 <ul className="mt-3 space-y-2">
                   {results.achievements.map((achievement) => (
                     <li
                       key={achievement.code}
-                      className="flex items-start gap-2.5 rounded-lg border border-line/70 p-2.5"
+                      className="flex items-start gap-2.5 rounded-[3px] border border-line p-2.5"
                     >
                       <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
                       <div>
-                        <p className="text-xs font-semibold text-chalk">{achievement.name}</p>
+                        <p className="text-xs font-bold text-chalk">{achievement.name}</p>
                         <p className="mt-0.5 text-xs text-mute">{achievement.description}</p>
                       </div>
                     </li>
@@ -472,6 +512,6 @@ export default function ResultsPage() {
       </div>
 
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} results={results} />
-    </main>
+    </div>
   );
 }

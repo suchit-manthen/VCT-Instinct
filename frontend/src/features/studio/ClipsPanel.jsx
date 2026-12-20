@@ -227,7 +227,7 @@ export function ClipsPanel() {
             <div key={clip.id} className="flex flex-col gap-3 p-3 transition-colors hover:bg-white/[0.02] sm:flex-row sm:items-center sm:gap-4">
               <div className="relative h-16 w-28 shrink-0 overflow-hidden border border-line/70 bg-ink-900">
                 {clip.poster_url ? (
-                  <img src={clip.poster_url} alt="" className="h-full w-full object-cover opacity-75" />
+                  <img src={clip.poster_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-75" />
                 ) : (
                   <div className="flex h-full items-center justify-center">
                     <Film className="h-4 w-4 text-mute" />

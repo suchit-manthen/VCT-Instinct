@@ -1,19 +1,26 @@
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowRight, Play, Trophy } from "lucide-react";
-import { api } from "../lib/api";
+import { ArrowRight, Pause, Play, RotateCcw, Trophy } from "lucide-react";
+import { api, getActiveSession } from "../lib/api";
+import { useStartRun } from "../lib/useStartRun";
 import { Avatar } from "../components/Avatar";
+import { ErrorState, Spinner } from "../components/States";
 import { formatNumber } from "../lib/utils";
 import { usePageTitle } from "../lib/usePageTitle";
 
 const howItWorks = [
-  { step: "01", label: "Watch the setup", detail: "Real VCT 1v2–1v5 rounds up to the decisive duel." },
-  { step: "02", label: "Lock your call", detail: "Pick Clutch or Choke before the play resolves." },
-  { step: "03", label: "See the reveal", detail: "Watch the ending live and climb the weekly board." },
+  { label: "Watch the setup", detail: "Real VCT 1v2–1v5 rounds up to the decisive duel." },
+  { label: "Lock your call", detail: "Pick Clutch or Choke before the play resolves." },
+  { label: "See the reveal", detail: "Watch the ending live and share your scorecard." },
 ];
 
 export default function HomePage() {
   usePageTitle();
+  const startRun = useStartRun();
+  const videoRef = useRef(null);
+  const [previewPaused, setPreviewPaused] = useState(false);
+  const activeSessionId = getActiveSession();
 
   const homeQuery = useQuery({
     queryKey: ["home"],
@@ -32,43 +39,76 @@ export default function HomePage() {
   const weeklyLeaders = weeklyBoardQuery.data?.entries?.slice(0, 5) || [];
   const roundsPerRun = mode?.default_rounds || 5;
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (prefersReduced) {
+      video.pause();
+      setPreviewPaused(true);
+    }
+  }, [previewClip?.setup_url]);
+
+  const togglePreview = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      video.play().catch(() => {});
+      setPreviewPaused(false);
+    } else {
+      video.pause();
+      setPreviewPaused(true);
+    }
+  };
+
   return (
-    <main>
+    <div>
       <section className="border-b border-line bg-ink-900">
         <div className="site-container py-10 sm:py-14 lg:py-16">
           <div className="grid items-center gap-8 lg:grid-cols-[0.82fr_1.35fr] lg:gap-12 xl:gap-14">
             <div>
-              <p className="eyebrow flex items-center gap-2.5 text-brand">
-                <span className="inline-block h-0.5 w-6 bg-brand" aria-hidden="true" />
-                VCT Prediction Game
-              </p>
-              <h1 className="mt-4 display text-[clamp(3.25rem,5.5vw,5.75rem)] leading-[0.88] text-chalk">
+              <h1 className="display text-[clamp(3.25rem,5.5vw,5.75rem)] leading-[0.88] text-chalk">
                 Clutch <span className="text-mute">or</span>{" "}
                 <span className="text-brand">Choke?</span>
               </h1>
               <p className="mt-5 max-w-lg text-base leading-relaxed text-mute">
-                Watch real VALORANT Champions Tour rounds up to the decisive moment, make your
-                call before the reveal, and test your read across {roundsPerRun} clips.
+                Watch real VALORANT Champions Tour rounds up to the decisive moment, lock your call
+                before the reveal, and test your read across {roundsPerRun} clips.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link to="/play/clutch-or-choke" className="btn-primary">
-                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => startRun.mutate({})}
+                  disabled={startRun.isPending}
+                  className="btn-primary"
+                >
+                  {startRun.isPending ? (
+                    <Spinner className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  )}
                   Start a {roundsPerRun}-round run
-                </Link>
-                <Link to="/leaderboard" className="btn-outline">
-                  <Trophy className="h-4 w-4" aria-hidden="true" />
-                  Leaderboard
-                </Link>
+                </button>
+                {activeSessionId ? (
+                  <Link to={`/session/${activeSessionId}`} className="btn-outline">
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Resume run
+                  </Link>
+                ) : (
+                  <Link to="/leaderboard" className="btn-outline">
+                    <Trophy className="h-4 w-4" aria-hidden="true" />
+                    Leaderboard
+                  </Link>
+                )}
               </div>
 
               <div className="mt-9 grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
                 {howItWorks.map((item) => (
-                  <div key={item.step}>
-                    <span className="font-mono text-xs font-bold tabular-nums text-brand">
-                      {item.step}
-                    </span>
-                    <p className="mt-1 text-sm font-bold text-chalk">{item.label}</p>
+                  <div key={item.label}>
+                    <p className="text-sm font-bold text-chalk">{item.label}</p>
                     <p className="mt-1 text-xs leading-relaxed text-mute">{item.detail}</p>
                   </div>
                 ))}
@@ -81,18 +121,46 @@ export default function HomePage() {
                   Live setup preview
                   {previewClip?.context?.map ? ` · ${previewClip.context.map}` : ""}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   {previewClip?.context?.players ? (
                     <span className="rounded-[2px] bg-brand/15 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-brand">
                       {previewClip.context.players}
                     </span>
                   ) : null}
-                  <span className="text-mute">Pauses before the outcome</span>
+                  {previewClip?.setup_url ? (
+                    <button
+                      type="button"
+                      onClick={togglePreview}
+                      className="inline-flex h-8 items-center gap-1 rounded-[3px] border border-line bg-ink-850 px-2.5 text-xs font-semibold text-chalk transition-colors hover:border-chalk/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      aria-label={previewPaused ? "Play preview video" : "Pause preview video"}
+                    >
+                      {previewPaused ? (
+                        <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                      ) : (
+                        <Pause className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      <span>{previewPaused ? "Play" : "Pause"}</span>
+                    </button>
+                  ) : (
+                    <span className="text-mute">Pauses before the outcome</span>
+                  )}
                 </div>
               </div>
               <div className="relative aspect-video w-full bg-black">
-                {previewClip?.setup_url ? (
+                {homeQuery.isError ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                    <p className="text-sm font-semibold text-chalk">Preview unavailable right now</p>
+                    <button
+                      type="button"
+                      onClick={() => homeQuery.refetch()}
+                      className="btn-outline btn-sm"
+                    >
+                      Retry preview
+                    </button>
+                  </div>
+                ) : previewClip?.setup_url ? (
                   <video
+                    ref={videoRef}
                     src={previewClip.setup_url}
                     poster={previewClip.poster_url}
                     className="h-full w-full object-cover"
@@ -122,8 +190,7 @@ export default function HomePage() {
       <section className="bg-ink-950/60">
         <div className="site-container grid gap-8 py-12 sm:py-16 lg:grid-cols-[0.75fr_1.45fr] lg:items-start lg:gap-12">
           <div>
-            <p className="eyebrow text-brand">Weekly leaderboard</p>
-            <h2 className="mt-2 display text-3xl text-chalk sm:text-4xl">Top reads this week</h2>
+            <h2 className="display text-3xl text-chalk sm:text-4xl">Top reads this week</h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-mute">
               Play as a guest right away with no sign-up, or create an account to save your stats
               and compete on the weekly board.
@@ -133,60 +200,74 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="overflow-hidden rounded-[4px] border border-line bg-ink-850">
-            {weeklyBoardQuery.isLoading ? (
-              <p className="px-4 py-8 text-center text-sm text-mute">Loading leaderboard…</p>
-            ) : weeklyLeaders.length ? (
-              <ol>
-                {weeklyLeaders.map((entry) => (
-                  <li
-                    key={entry.username}
-                    className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/70 px-5 py-3.5 last:border-b-0 sm:grid-cols-[44px_minmax(0,1fr)_120px_120px]"
-                  >
-                    <span
-                      className={
-                        entry.rank === 1
-                          ? "font-mono text-sm font-bold tabular-nums text-signal"
-                          : "font-mono text-xs tabular-nums text-mute"
-                      }
+          {weeklyBoardQuery.isError ? (
+            <ErrorState
+              title="Leaderboard unavailable"
+              message={weeklyBoardQuery.error?.message || "Could not load weekly standings."}
+              onRetry={() => weeklyBoardQuery.refetch()}
+              headingLevel="h3"
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[4px] border border-line bg-ink-850">
+              {weeklyBoardQuery.isLoading ? (
+                <p className="px-4 py-8 text-center text-sm text-mute">Loading leaderboard…</p>
+              ) : weeklyLeaders.length ? (
+                <ol>
+                  {weeklyLeaders.map((entry) => (
+                    <li
+                      key={entry.username}
+                      className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/70 px-5 py-3.5 last:border-b-0 sm:grid-cols-[44px_minmax(0,1fr)_130px_120px]"
                     >
-                      #{entry.rank}
-                    </span>
-                    <Link
-                      to={`/profile/${entry.username}`}
-                      className="flex min-w-0 items-center gap-2.5 hover:text-brand"
-                    >
-                      <Avatar
-                        name={entry.display_name || entry.username}
-                        src={entry.avatar_url}
-                        size="xs"
-                      />
-                      <span className="truncate text-sm font-semibold text-chalk">
-                        {entry.display_name || entry.username}
+                      <span
+                        className={
+                          entry.rank === 1
+                            ? "font-mono text-sm font-bold tabular-nums text-signal"
+                            : "font-mono text-xs tabular-nums text-mute"
+                        }
+                      >
+                        #{entry.rank}
                       </span>
-                    </Link>
-                    <span className="hidden font-mono text-xs tabular-nums text-mute sm:block">
-                      {Math.round(entry.accuracy)}% acc
-                    </span>
-                    <span className="text-right font-mono text-sm font-bold tabular-nums text-chalk">
-                      {formatNumber(entry.score)}{" "}
-                      <span className="text-xs font-normal text-mute">pts</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="px-6 py-10 text-center">
-                <p className="text-sm font-semibold text-chalk">No ranked runs yet this week</p>
-                <p className="mt-1 text-xs text-mute">Finish a signed-in run to claim #1.</p>
-                <Link to="/play/clutch-or-choke" className="btn-primary btn-sm mt-4">
-                  Play now
-                </Link>
-              </div>
-            )}
-          </div>
+                      <Link
+                        to={`/profile/${entry.username}`}
+                        className="flex min-w-0 items-center gap-2.5 hover:text-brand"
+                      >
+                        <Avatar
+                          name={entry.display_name || entry.username}
+                          src={entry.avatar_url}
+                          size="xs"
+                        />
+                        <span className="truncate text-sm font-semibold text-chalk">
+                          {entry.display_name || entry.username}
+                        </span>
+                      </Link>
+                      <span className="hidden font-mono text-xs tabular-nums text-mute sm:block">
+                        {Math.round(entry.accuracy)}% accuracy
+                      </span>
+                      <span className="text-right font-mono text-sm font-bold tabular-nums text-chalk">
+                        {formatNumber(entry.score)}{" "}
+                        <span className="text-xs font-normal text-mute">pts</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="px-6 py-10 text-center">
+                  <p className="text-sm font-semibold text-chalk">No ranked runs yet this week</p>
+                  <p className="mt-1 text-xs text-mute">Finish a signed-in run to claim #1.</p>
+                  <button
+                    type="button"
+                    onClick={() => startRun.mutate({})}
+                    disabled={startRun.isPending}
+                    className="btn-primary btn-sm mt-4"
+                  >
+                    Play now
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

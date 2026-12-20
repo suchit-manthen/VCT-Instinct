@@ -27,17 +27,22 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ push, dismiss }}>
       {children}
-      <div className="pointer-events-none fixed right-3 top-3 z-[120] flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 sm:right-5 sm:top-5">
+      <div
+        role="region"
+        aria-live="polite"
+        aria-label="Notifications"
+        className="pointer-events-none fixed right-3 top-3 z-[120] flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 sm:right-5 sm:top-5"
+      >
         {toasts.map((toast) => (
           <button
             key={toast.id}
             type="button"
             onClick={() => dismiss(toast.id)}
-            className={`pointer-events-auto animate-fade-up rounded-xl border bg-ink-850/95 p-4 text-left shadow-card backdrop-blur ${
+            className={`pointer-events-auto animate-fade-up rounded-[4px] border bg-ink-850/95 p-4 text-left shadow-card backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
               toast.tone === "success"
-                ? "border-clutch/40"
+                ? "border-clutch/50"
                 : toast.tone === "error"
-                  ? "border-choke/40"
+                  ? "border-brand/50"
                   : "border-line"
             }`}
           >
@@ -47,14 +52,12 @@ export function ToastProvider({ children }) {
                   toast.tone === "success"
                     ? "bg-clutch"
                     : toast.tone === "error"
-                      ? "bg-choke"
+                      ? "bg-brand"
                       : "bg-signal"
                 }`}
               />
               <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-chalk">
-                  {toast.title}
-                </p>
+                <p className="text-xs font-bold text-chalk">{toast.title}</p>
                 {toast.description ? (
                   <p className="mt-1 text-xs leading-relaxed text-mute">{toast.description}</p>
                 ) : null}

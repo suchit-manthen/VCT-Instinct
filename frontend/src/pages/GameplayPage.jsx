@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { api, ApiError, getGuestToken } from "../lib/api";
+import { api, ApiError, clearActiveSession, getGuestToken, setActiveSession } from "../lib/api";
 import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
 import { cn } from "../lib/utils";
@@ -24,6 +24,8 @@ export default function GameplayPage() {
   const { push } = useToast();
   const guestToken = getGuestToken(sessionId);
   const initialized = useRef(false);
+  const stageRef = useRef(null);
+  const announcedAchievementsRef = useRef(false);
 
   const [roundIndex, setRoundIndex] = useState(null);
   const [phase, setPhase] = useState("setup");
@@ -32,10 +34,12 @@ export default function GameplayPage() {
   const [revealData, setRevealData] = useState(null);
   const [countdown, setCountdown] = useState(3);
   const [resumeKey, setResumeKey] = useState(0);
+  const [replaySetupKey, setReplaySetupKey] = useState(0);
   const [newAchievements, setNewAchievements] = useState([]);
   const [lockError, setLockError] = useState(null);
   const [exitOpen, setExitOpen] = useState(false);
   const [displayScore, setDisplayScore] = useState(0);
+  const [displayAnswered, setDisplayAnswered] = useState(0);
 
   const sessionQuery = useQuery({
     queryKey: ["session", sessionId],
@@ -53,27 +57,44 @@ export default function GameplayPage() {
     if (!session || initialized.current) return;
     initialized.current = true;
     if (session.status === "completed") {
+      clearActiveSession(sessionId);
       navigate(`/results/${sessionId}`, { replace: true });
       return;
     }
     const nextOpen = session.rounds.findIndex((item) => !item.prediction);
     if (nextOpen === -1) {
+      clearActiveSession(sessionId);
       navigate(`/results/${sessionId}`, { replace: true });
       return;
     }
+    setActiveSession(sessionId);
     setRoundIndex(nextOpen);
     setDisplayScore(session.total_score);
+    setDisplayAnswered(session.answered_count);
   }, [session, sessionId, navigate]);
 
-  // Keep header score hidden until the reveal finishes.
+  // Defer score, progress bar advance, and achievement toasts strictly until reveal finishes (zero spoilers!).
   useEffect(() => {
     if (phase === "result" && session) {
       setDisplayScore(session.total_score);
+      setDisplayAnswered(session.answered_count);
+      if (newAchievements.length && !announcedAchievementsRef.current) {
+        announcedAchievementsRef.current = true;
+        newAchievements.forEach((achievement) => {
+          push({
+            title: `Achievement unlocked: ${achievement.name}`,
+            description: achievement.description,
+            tone: "success",
+            duration: 5500,
+          });
+        });
+      }
     }
-  }, [phase, session]);
+  }, [phase, session, newAchievements, push]);
 
   useEffect(() => {
     if (roundIndex === null) return;
+    announcedAchievementsRef.current = false;
     setPhase("setup");
     setSelected(null);
     setResult(null);
@@ -102,19 +123,10 @@ export default function GameplayPage() {
             : null),
       );
       setNewAchievements(data.new_achievements || []);
+      announcedAchievementsRef.current = false;
       setPhase("locked");
       setCountdown(3);
       queryClient.setQueryData(["session", sessionId], data.session);
-      if (data.new_achievements?.length) {
-        data.new_achievements.forEach((achievement) => {
-          push({
-            title: `Achievement unlocked: ${achievement.name}`,
-            description: achievement.description,
-            tone: "success",
-            duration: 6000,
-          });
-        });
-      }
     },
     onError: (error) => {
       setLockError(
@@ -132,6 +144,17 @@ export default function GameplayPage() {
     },
     [lockMutation, phase],
   );
+
+  const handleReplaySetup = useCallback(() => {
+    if (phase !== "predicting") return;
+    setPhase("setup");
+    setReplaySetupKey((k) => k + 1);
+  }, [phase]);
+
+  const handleSkipCountdown = useCallback(() => {
+    if (phase !== "locked") return;
+    setCountdown(0);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "locked") return undefined;
@@ -153,6 +176,10 @@ export default function GameplayPage() {
   }, []);
 
   const handleNext = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    announcedAchievementsRef.current = false;
     setPhase("setup");
     setSelected(null);
     setResult(null);
@@ -161,6 +188,7 @@ export default function GameplayPage() {
     setLockError(null);
     setCountdown(3);
     if (isLast) {
+      clearActiveSession(sessionId);
       navigate(`/results/${sessionId}`);
       return;
     }
@@ -169,7 +197,7 @@ export default function GameplayPage() {
 
   if (sessionQuery.isLoading) {
     return (
-      <div className="flex min-h-screen flex-col bg-ink-950">
+      <div className="flex min-h-screen flex-col bg-ink-900">
         <GameHeader
           mode={{ title: "Loading" }}
           round={1}
@@ -186,8 +214,9 @@ export default function GameplayPage() {
 
   if (sessionQuery.isError) {
     const forbidden = sessionQuery.error?.status === 403;
+    clearActiveSession(sessionId);
     return (
-      <div className="flex min-h-screen flex-col bg-ink-950">
+      <div className="flex min-h-screen flex-col bg-ink-900">
         <GameHeader
           mode={{ title: "Run unavailable" }}
           round={1}
@@ -196,7 +225,7 @@ export default function GameplayPage() {
           answered={0}
           isGuest={!isAuthenticated}
           username={user?.username}
-          onExit={() => navigate("/games")}
+          onExit={() => navigate("/")}
         />
         <div className="mx-auto w-full max-w-xl px-4 py-20">
           <ErrorState
@@ -212,8 +241,8 @@ export default function GameplayPage() {
             <Link to="/games" className="btn-outline btn-sm">
               Game modes
             </Link>
-            <Link to="/play/clutch-or-choke" className="btn-primary btn-sm">
-              Start a new run
+            <Link to="/" className="btn-primary btn-sm">
+              Back home
             </Link>
           </div>
         </div>
@@ -223,7 +252,7 @@ export default function GameplayPage() {
 
   if (!session || !round) {
     return (
-      <div className="flex min-h-screen flex-col bg-ink-950">
+      <div className="flex min-h-screen flex-col bg-ink-900">
         <LoadingState label="Preparing next round" full />
       </div>
     );
@@ -238,39 +267,45 @@ export default function GameplayPage() {
     setup: { label: "Watch the setup", tone: "border-line text-chalk" },
     predicting: { label: "Make your call", tone: "border-signal/50 text-signal" },
     locked: { label: "Locked — resuming", tone: "border-line text-mute" },
-    reveal: { label: "Outcome playing", tone: "border-choke/50 text-choke" },
+    reveal: { label: "Outcome playing", tone: "border-brand/50 text-brand" },
     result: result?.is_correct
       ? { label: "Called it.", tone: "border-clutch/50 text-clutch" }
-      : { label: "Not this time.", tone: "border-choke/50 text-choke" },
+      : { label: "Not this time.", tone: "border-brand/50 text-brand" },
   }[phase];
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="min-h-screen bg-ink-900">
+      <a
+        href="#gameplay-stage"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[3px] focus:bg-brand-solid focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+      >
+        Skip to video stage
+      </a>
+
       <GameHeader
         mode={mode}
         round={currentRoundNumber}
         total={totalRounds}
         score={displayScore}
-        answered={session.answered_count}
+        answered={displayAnswered}
         onExit={() => setExitOpen(true)}
         isGuest={!isAuthenticated}
         username={user?.username}
       />
 
-      <main className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-4 sm:px-8 sm:pt-5">
+      <main
+        id="gameplay-stage"
+        className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-4 sm:px-8 sm:pt-5"
+      >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-semibold tabular-nums text-mute">
-              Round {currentRoundNumber} of {totalRounds}
-            </span>
             {clip.context?.map ? <span className="chip text-chalk">{clip.context.map}</span> : null}
             {clip.context?.players ? (
-              <span className="chip border-brand/35 text-brand">{clip.context.players}</span>
+              <span className="chip border-brand/35 font-mono tabular-nums text-brand">
+                {clip.context.players}
+              </span>
             ) : null}
             {clip.context?.agent ? <span className="chip">{clip.context.agent}</span> : null}
-            {clip.context?.score ? (
-              <span className="chip font-mono tabular-nums">{clip.context.score}</span>
-            ) : null}
             <DifficultyBadge difficulty={clip.difficulty} />
           </div>
 
@@ -285,33 +320,40 @@ export default function GameplayPage() {
           </span>
         </div>
 
-        <div className="game-panel relative aspect-video w-full">
-          <ClipPlayer
-            key={clip.id}
-            clip={clip}
-            reveal={revealData || round.reveal || null}
-            phase={phase}
-            resumeKey={resumeKey}
-            onSetupEnd={handleSetupEnd}
-            onOutcomeEnd={handleOutcomeEnd}
-          />
+        <div ref={stageRef} className="game-panel relative w-full">
+          <div className="relative aspect-video w-full bg-black">
+            <ClipPlayer
+              key={clip.id}
+              clip={clip}
+              reveal={revealData || round.reveal || null}
+              phase={phase}
+              resumeKey={resumeKey}
+              replaySetupKey={replaySetupKey}
+              stageRef={stageRef}
+              onSetupEnd={handleSetupEnd}
+              onOutcomeEnd={handleOutcomeEnd}
+              onReplaySetup={handleReplaySetup}
+            />
+
+            {phase === "locked" ? (
+              <CountdownOverlay
+                mode={mode}
+                selected={result?.selected_answer || selected}
+                count={countdown}
+                onSkip={handleSkipCountdown}
+              />
+            ) : null}
+          </div>
 
           {phase === "predicting" ? (
             <PredictionPanel
               mode={mode}
               selected={selected}
               onPick={handlePick}
+              onReplaySetup={handleReplaySetup}
               isLocking={lockMutation.isPending}
               error={lockError}
               basePoints={session.scoring?.difficulty_points?.[clip.difficulty]}
-            />
-          ) : null}
-
-          {phase === "locked" ? (
-            <CountdownOverlay
-              mode={mode}
-              selected={result?.selected_answer || selected}
-              count={countdown}
             />
           ) : null}
 
@@ -334,7 +376,7 @@ export default function GameplayPage() {
         open={exitOpen}
         onClose={() => setExitOpen(false)}
         title="Leave this run?"
-        subtitle="You can resume while this session stays active."
+        subtitle="You can resume right where you left off from the home page."
         width="max-w-md"
         footer={
           <>
@@ -346,7 +388,7 @@ export default function GameplayPage() {
               className="btn-danger"
               onClick={() => {
                 setExitOpen(false);
-                navigate("/games");
+                navigate("/");
               }}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Leave run
@@ -360,7 +402,7 @@ export default function GameplayPage() {
         </p>
         {!isAuthenticated ? (
           <p className="mt-3 rounded-[4px] border border-signal/30 bg-signal/5 p-3 text-xs leading-relaxed text-signal">
-            Guest run: progress stays in this browser tab only. Create an account to save your
+            Guest run: saved on this browser for 24 hours. Create an account to keep permanent
             match history.
           </p>
         ) : null}

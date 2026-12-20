@@ -1,23 +1,25 @@
 import { cn } from "../lib/utils";
 
 function initials(name = "?") {
-  return name
-    .replace(/[^a-zA-Z0-9 ]/g, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "?";
+  return (
+    name
+      .replace(/[^a-zA-Z0-9 ]/g, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "?"
+  );
 }
 
 const palettes = [
-  ["#37f3a1", "#0d2b21"],
-  ["#ffd84d", "#2a230c"],
-  ["#69d9ff", "#0b242d"],
-  ["#ff4057", "#2c0e14"],
-  ["#a78bfa", "#1b1530"],
-  ["#ff9f43", "#2a180b"],
+  ["#ECE8E1", "#1C2C3D"],
+  ["#FF4655", "#2B141A"],
+  ["#10D9A0", "#0C2922"],
+  ["#F2C94C", "#2B2511"],
+  ["#7CC4FA", "#122638"],
+  ["#E0A9FF", "#231933"],
 ];
 
 function paletteFor(name = "") {
@@ -25,7 +27,7 @@ function paletteFor(name = "") {
   return palettes[hash % palettes.length];
 }
 
-export function Avatar({ name, src, size = "md", className, ring = false }) {
+export function Avatar({ name, src, size = "md", className, ring = false, decorative = true }) {
   const sizes = {
     xs: "h-7 w-7 text-xs",
     sm: "h-9 w-9 text-xs",
@@ -38,13 +40,14 @@ export function Avatar({ name, src, size = "md", className, ring = false }) {
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 font-display uppercase tracking-wide shadow-soft",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[3px] border border-line font-display uppercase tracking-wide shadow-soft",
         sizes[size],
-        ring && "ring-2 ring-clutch/50 ring-offset-2 ring-offset-ink-950",
+        ring && "ring-2 ring-brand/60 ring-offset-2 ring-offset-ink-900",
         className,
       )}
-      style={{ background: src ? "#0b0d0f" : `linear-gradient(145deg, ${bg}, #0a0c0e)` }}
-      aria-label={name}
+      style={{ background: src ? "#0B131B" : bg }}
+      aria-hidden={decorative ? "true" : undefined}
+      aria-label={decorative ? undefined : name}
     >
       {src ? (
         <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />

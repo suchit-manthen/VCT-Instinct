@@ -151,7 +151,7 @@ export default function StartGamePage() {
               ].map(({ label, value, icon: Icon }) => (
                 <div key={label} className="rounded-[4px] border border-line bg-ink-850 p-4">
                   <Icon className="h-4 w-4 text-brand" aria-hidden="true" />
-                  <p className="mt-3 font-mono text-2xl font-bold uppercase tabular-nums text-chalk">
+                  <p className="mt-3 font-display text-2xl uppercase tabular-nums text-chalk">
                     {value}
                   </p>
                   <p className="mt-1 text-xs font-medium text-mute">{label}</p>
@@ -180,7 +180,13 @@ export default function StartGamePage() {
 
             {poster ? (
               <div className="relative mt-9 max-w-2xl overflow-hidden rounded-[4px] border border-line shadow-card">
-                <img src={poster} alt="" className="aspect-video w-full object-cover opacity-70" />
+                <img
+                  src={poster}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-video w-full object-cover opacity-70"
+                />
                 <div className="absolute inset-0 video-shade" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4">
                   <div>

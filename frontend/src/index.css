@@ -4,8 +4,13 @@
 
 :root {
   color-scheme: dark;
-  accent-color: #FF4655;
-  --accent: #FF4655;
+  --color-stage-void: #0B131B;
+  --color-broadcast-navy: #0F1923;
+  --color-hairline-slate: #2A3B4C;
+  --color-hairline-hover: #3B5066;
+  --color-vct-crimson: #FF4655;
+  --accent: var(--color-vct-crimson);
+  accent-color: var(--color-vct-crimson);
 }
 
 * {
@@ -32,7 +37,7 @@ p {
 }
 
 ::selection {
-  background: #FF4655;
+  background: var(--color-vct-crimson);
   color: #FFFFFF;
 }
 
@@ -41,15 +46,15 @@ p {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B131B;
+  background: var(--color-stage-void);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2A3B4C;
-  border: 2px solid #0B131B;
+  background: var(--color-hairline-slate);
+  border: 2px solid var(--color-stage-void);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3B5066;
+  background: var(--color-hairline-hover);
 }
 
 @layer components {
@@ -199,10 +204,16 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up,
+  .animate-score-pop {
+    animation: none;
+    transform: none;
+  }
+  .animate-countdown {
+    animation-name: none;
+    transform: none;
   }
 }

@@ -11,9 +11,9 @@ import {
   Play,
   Target,
   Trophy,
-  Users,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { useStartRun } from "../lib/useStartRun";
 import { useAuth } from "../providers/AuthProvider";
 import { cn, formatNumber, ratingTone } from "../lib/utils";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -42,18 +42,29 @@ const sortCopy = {
   accuracy: {
     daily: "Highest accuracy today, among players with at least one completed run.",
     weekly: "Highest accuracy this week, among players with at least one completed run.",
-    alltime: "Highest lifetime accuracy with 10+ predictions. No small-sample heroes.",
+    alltime: "Highest lifetime accuracy with 10+ predictions.",
   },
   streak: {
-    daily: "Longest correct-prediction streak in today’s completed runs.",
-    weekly: "Longest correct-prediction streak in this week’s completed runs.",
-    alltime: "Longest correct-prediction streak across a player’s whole history.",
+    daily: "Longest correct-prediction streak in today's completed runs.",
+    weekly: "Longest correct-prediction streak in this week's completed runs.",
+    alltime: "Longest correct-prediction streak across a player's whole history.",
   },
 };
 
-function Podium({ entries }) {
-  if (!entries.length) return null;
-  const order = [entries[1], entries[0], entries[2]].filter(Boolean);
+function formatMetric(score, scoreType) {
+  if (scoreType === "%") return `${Math.round(score)}%`;
+  return formatNumber(score);
+}
+
+function metricTone(score, sort, period, rank) {
+  if (sort === "score" && period !== "alltime") return ratingTone(score);
+  if (rank === 1) return "text-signal";
+  return "text-chalk";
+}
+
+function Podium({ entries, scoreType, sort, period }) {
+  if (entries.length < 3) return null;
+  const order = [entries[1], entries[0], entries[2]];
   return (
     <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
       {order.map((entry) => {
@@ -63,48 +74,54 @@ function Podium({ entries }) {
             key={`${entry.rank}-${entry.username}`}
             to={`/profile/${entry.username}`}
             className={cn(
-              "group relative overflow-hidden rounded-xl border bg-ink-850 p-5 text-center shadow-soft transition-all duration-300 ease-smooth hover:-translate-y-1 hover:shadow-card",
-              first ? "border-signal/35  sm:pb-8 sm:pt-7" : "border-line",
+              "group relative overflow-hidden rounded-[4px] border bg-ink-850 p-5 text-center shadow-soft transition-colors hover:border-chalk/35",
+              first ? "border-signal/45 sm:pb-8 sm:pt-7" : "border-line",
             )}
           >
             {first ? <div className="absolute inset-x-0 top-0 h-0.5 bg-signal" /> : null}
-            <div className={cn("absolute inset-0 opacity-50", first ? "" : "")} />
-            <div className="relative">
-              <div className="mb-3 flex items-center justify-center gap-2">
-                {entry.rank === 1 ? (
-                  <Crown className="h-4 w-4 text-signal" />
-                ) : (
-                  <Medal
-                    className={cn(
-                      "h-4 w-4",
-                      entry.rank === 2 ? "text-white/60" : "text-orange-400",
-                    )}
-                  />
-                )}
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-mute">
-                  Rank {String(entry.rank).padStart(2, "0")}
-                </span>
-              </div>
-              <Avatar
-                name={entry.display_name || entry.username}
-                src={entry.avatar_url}
-                size={first ? "xl" : "lg"}
-                ring={first}
-                className="mx-auto"
-              />
-              <p className="mt-4 truncate font-display text-xl uppercase text-chalk">
-                {entry.display_name || entry.username}
-              </p>
-              <p className={cn("mt-1 font-display text-3xl tabular-nums", ratingTone(entry.score))}>
-                {formatNumber(entry.score)}
-                <span className="ml-1.5 font-mono text-xs uppercase tracking-[0.12em] text-mute">
-                  pts
-                </span>
-              </p>
-              <p className="mt-2 font-mono text-xs uppercase tracking-[0.1em] text-mute">
-                {entry.accuracy}% accuracy · {entry.best_streak} streak
-              </p>
+            <div className="mb-3 flex items-center justify-center gap-2">
+              {entry.rank === 1 ? (
+                <Crown className="h-4 w-4 text-signal" aria-hidden="true" />
+              ) : (
+                <Medal
+                  className={cn(
+                    "h-4 w-4",
+                    entry.rank === 2 ? "text-chalk/75" : "text-orange-400",
+                  )}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="font-mono text-xs font-bold tabular-nums text-mute">
+                #{String(entry.rank).padStart(2, "0")}
+              </span>
             </div>
+            <Avatar
+              name={entry.display_name || entry.username}
+              src={entry.avatar_url}
+              size={first ? "xl" : "lg"}
+              ring={first}
+              className="mx-auto"
+            />
+            <p className="mt-4 truncate font-display text-xl uppercase text-chalk">
+              {entry.display_name || entry.username}
+            </p>
+            <p
+              className={cn(
+                "mt-1 font-display text-3xl tabular-nums",
+                metricTone(entry.score, sort, period, entry.rank),
+              )}
+            >
+              {formatMetric(entry.score, scoreType)}
+              {scoreType !== "%" ? (
+                <span className="ml-1.5 font-sans text-xs font-semibold text-mute">
+                  {scoreType}
+                </span>
+              ) : null}
+            </p>
+            <p className="mt-2 text-xs text-mute">
+              <span className="font-mono tabular-nums text-chalk">{entry.accuracy}%</span> accuracy ·{" "}
+              <span className="font-mono tabular-nums text-chalk">{entry.best_streak}</span> streak
+            </p>
           </Link>
         );
       })}
@@ -114,6 +131,7 @@ function Podium({ entries }) {
 
 export default function LeaderboardPage() {
   const { isAuthenticated } = useAuth();
+  const startRun = useStartRun();
   usePageTitle("Leaderboard");
   const [period, setPeriod] = useState("weekly");
   const [sort, setSort] = useState("score");
@@ -129,71 +147,81 @@ export default function LeaderboardPage() {
   const currentUser = board?.current_user;
   const scoreType =
     sort === "accuracy" ? "%" : sort === "streak" ? "streak" : period === "alltime" ? "XP" : "pts";
+  const showPodium = entries.length >= 3;
+  const tableEntries = showPodium ? entries.slice(3) : entries;
+  const scoreColHeader =
+    sort === "accuracy" ? "Accuracy" : sort === "streak" ? "Best streak" : period === "alltime" ? "Total XP" : "Score";
 
   return (
     <div>
       <section className="border-b border-line bg-ink-900">
-        <div className="site-container py-12 sm:py-16">
+        <div className="site-container py-10 sm:py-14">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div>
-              <p className="eyebrow flex items-center gap-2.5 text-brand">
-                <span className="inline-block h-0.5 w-6 bg-brand" aria-hidden="true" />
-                VCT Instinct rankings
-              </p>
-              <h1 className="mt-3 display text-5xl text-chalk sm:text-6xl">Leaderboard</h1>
+              <h1 className="display text-5xl text-chalk sm:text-6xl">Leaderboard</h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-mute">
-                Every ranked point comes from a completed Clutch or Choke? run. Read the
-                round better than everyone else and climb.
+                Every ranked point comes from a completed Clutch or Choke? run. Read the round
+                better than everyone else and climb.
               </p>
             </div>
             <div className="min-w-[280px] rounded-[4px] border border-line bg-ink-850 p-4 shadow-soft">
               {isAuthenticated ? (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                    Your clip-read standing
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-mute">
+                    Your standing
                   </p>
                   {currentUser ? (
                     <div className="mt-3 flex items-center gap-3">
                       <RankBadge rank={currentUser.rank} />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-chalk">
+                        <p className="truncate text-sm font-bold text-chalk">
                           {currentUser.display_name || currentUser.username}
                         </p>
-                        <p className="font-mono text-xs uppercase tracking-[0.1em] text-mute">
-                          {formatNumber(currentUser.score)} {scoreType} · {currentUser.accuracy}%
+                        <p className="text-xs text-mute">
+                          <span className="font-mono tabular-nums text-chalk">
+                            {formatMetric(currentUser.score, scoreType)}
+                            {scoreType !== "%" ? ` ${scoreType}` : ""}
+                          </span>{" "}
+                          · <span className="font-mono tabular-nums">{currentUser.accuracy}%</span>{" "}
                           accuracy
                         </p>
                       </div>
                     </div>
                   ) : (
                     <div className="mt-3 flex items-center gap-2 text-sm text-mute">
-                      <Target className="h-4 w-4 shrink-0 text-mute" />
+                      <Target className="h-4 w-4 shrink-0 text-mute" aria-hidden="true" />
                       Play a full run to claim a spot.
                     </div>
                   )}
-                  <Link
-                    to="/play/clutch-or-choke"
-                    className="mt-3 flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-clutch hover:brightness-125"
+                  <button
+                    type="button"
+                    onClick={() => startRun.mutate({})}
+                    disabled={startRun.isPending}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand transition-colors hover:text-brand-bright"
                   >
-                    Improve your rank <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                    Improve your rank <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </>
               ) : (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-chalk">
                     Playing as a guest?
                   </p>
-                  <p className="mt-2 max-w-xs text-sm leading-relaxed text-mute">
-                    Your run still counts for practice. Sign in to save scores and appear on
-                    the board.
+                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-mute">
+                    Sign in to save scores and appear on the board.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link to="/register" className="btn-primary btn-sm">
                       Create account
                     </Link>
-                    <Link to="/play/clutch-or-choke" className="btn-outline btn-sm">
+                    <button
+                      type="button"
+                      onClick={() => startRun.mutate({})}
+                      disabled={startRun.isPending}
+                      className="btn-outline btn-sm"
+                    >
                       Play now
-                    </Link>
+                    </button>
                   </div>
                 </>
               )}
@@ -203,8 +231,8 @@ export default function LeaderboardPage() {
       </section>
 
       <div className="site-container py-8 sm:py-12">
-        <div className="mb-5 flex flex-col justify-between gap-4 border-b border-line/60 pb-4 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap gap-1">
+        <div className="mb-5 flex flex-col justify-between gap-4 border-b border-line pb-4 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap gap-1.5">
             {periods.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -212,21 +240,19 @@ export default function LeaderboardPage() {
                 onClick={() => setPeriod(key)}
                 aria-pressed={period === key}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.12em] transition-colors",
+                  "flex min-h-[40px] items-center gap-2 rounded-[3px] border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                   period === key
-                    ? "border-clutch/40 bg-clutch/[0.08] text-clutch"
+                    ? "border-brand/60 bg-brand/15 text-chalk"
                     : "border-transparent text-mute hover:text-chalk",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {label}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 font-mono text-xs uppercase tracking-[0.12em] text-mute">
-              Rank by
-            </span>
+            <span className="mr-1 text-xs font-semibold text-mute">Rank by</span>
             {sorts.map((item) => (
               <button
                 key={item.key}
@@ -234,10 +260,10 @@ export default function LeaderboardPage() {
                 onClick={() => setSort(item.key)}
                 aria-pressed={sort === item.key}
                 className={cn(
-                  "rounded-lg border px-3 py-1.5 font-mono text-xs uppercase tracking-[0.12em] transition-colors",
+                  "min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                   sort === item.key
-                    ? "border-clutch/40 bg-clutch/[0.08] text-clutch"
-                    : "border-line text-mute hover:border-white/20 hover:text-chalk",
+                    ? "border-brand/60 bg-brand/15 text-chalk"
+                    : "border-line text-mute hover:border-chalk/35 hover:text-chalk",
                 )}
               >
                 {item.label}
@@ -246,176 +272,182 @@ export default function LeaderboardPage() {
           </div>
         </div>
 
-        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line/60 bg-ink-900/40 p-4">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-clutch" />
+        <div className="mb-5 flex items-start gap-2.5 rounded-[4px] border border-line bg-ink-850 p-4">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-mute">{sortCopy[sort][period]}</p>
         </div>
 
         {boardQuery.isLoading ? (
-          <LoadingState label="Reading the board" />
+          <LoadingState label="Loading standings" />
         ) : boardQuery.isError ? (
           <ErrorState message={boardQuery.error.message} onRetry={() => boardQuery.refetch()} />
         ) : entries.length === 0 ? (
           <EmptyState
-            title="No clip reads ranked yet"
-            message="No ranked runs in this window yet. Play a full session to claim the first spot."
+            title="No ranked runs yet"
+            message="No completed runs in this window yet. Finish a signed-in run to claim #1."
             action={
-              <Link to="/play/clutch-or-choke" className="btn-primary btn-sm">
-                <Play className="h-3.5 w-3.5" /> Play Clutch or Choke?
-              </Link>
+              <button
+                type="button"
+                onClick={() => startRun.mutate({})}
+                disabled={startRun.isPending}
+                className="btn-primary btn-sm"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> Play Clutch or
+                Choke?
+              </button>
             }
           />
         ) : (
           <>
-            <Podium entries={entries.slice(0, 3)} />
+            <Podium entries={entries.slice(0, 3)} scoreType={scoreType} sort={sort} period={period} />
 
-            <section className="mt-5 overflow-hidden rounded-xl border border-line bg-ink-850/70 shadow-soft">
-              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line/70 bg-ink-900/75 px-4 py-4 sm:px-5">
-                <div>
-                  <p className="font-mono text-xs uppercase tracking-[0.16em] text-mute">
-                    The field
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl uppercase text-chalk">
-                    Full standings
+            {tableEntries.length ? (
+              <section className="mt-5 overflow-hidden rounded-[4px] border border-line bg-ink-850 shadow-soft">
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-ink-950/60 px-4 py-4 sm:px-5">
+                  <h2 className="font-display text-2xl uppercase text-chalk">
+                    {showPodium ? "Rest of the standings" : "Standings"}
                   </h2>
+                  <p className="text-xs font-semibold text-mute">
+                    <span className="font-mono tabular-nums text-chalk">{entries.length}</span>{" "}
+                    {entries.length === 1 ? "player" : "players"} ·{" "}
+                    {periods.find((item) => item.key === period)?.label}
+                  </p>
                 </div>
-                <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">
-                  {entries.length} {entries.length === 1 ? "player" : "players"} ·{" "}
-                  {periods.find((item) => item.key === period)?.label}
-                </p>
-              </div>
 
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full table-fixed border-collapse">
-                  <colgroup>
-                    <col className="w-[76px]" />
-                    <col />
-                    <col className="w-[140px]" />
-                    <col className="w-[130px]" />
-                    <col className="w-[130px]" />
-                    <col className="w-[100px]" />
-                  </colgroup>
-                  <thead className="bg-black/20">
-                    <tr className="font-mono text-xs uppercase tracking-[0.14em] text-mute">
-                      <th className="px-5 py-3 text-left font-medium">Rank</th>
-                      <th className="px-4 py-3 text-left font-medium">Player</th>
-                      <th className="px-5 py-3 text-right font-medium">Score</th>
-                      <th className="px-5 py-3 text-right font-medium">Accuracy</th>
-                      <th className="px-5 py-3 text-right font-medium">Best streak</th>
-                      <th className="px-5 py-3 text-right font-medium">Runs</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entries.map((entry) => (
-                      <tr
-                        key={`${entry.rank}-${entry.username}`}
-                        className={cn(
-                          "border-t border-line/50 transition-colors hover:bg-white/[0.025]",
-                          entry.is_current_user && "bg-clutch/[0.045] hover:bg-clutch/[0.07]",
-                        )}
-                      >
-                        <td className="px-5 py-3.5">
-                          <RankBadge rank={entry.rank} />
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <Link
-                            to={entry.username ? `/profile/${entry.username}` : "#"}
-                            className="flex min-w-0 items-center gap-3"
-                          >
-                            <Avatar
-                              name={entry.display_name || entry.username}
-                              src={entry.avatar_url}
-                              size="sm"
-                            />
-                            <span className="truncate text-sm font-semibold text-chalk">
-                              {entry.display_name || entry.username}
-                              {entry.is_current_user ? (
-                                <span className="ml-2 font-mono text-xs uppercase tracking-[0.1em] text-clutch">
-                                  You
-                                </span>
-                              ) : null}
-                            </span>
-                          </Link>
-                        </td>
-                        <td
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full table-fixed border-collapse">
+                    <colgroup>
+                      <col className="w-[76px]" />
+                      <col />
+                      <col className="w-[150px]" />
+                      <col className="w-[130px]" />
+                      <col className="w-[130px]" />
+                      <col className="w-[100px]" />
+                    </colgroup>
+                    <thead className="bg-ink-950/40">
+                      <tr className="text-xs font-bold uppercase tracking-[0.08em] text-mute">
+                        <th className="px-5 py-3 text-left">Rank</th>
+                        <th className="px-4 py-3 text-left">Player</th>
+                        <th className="px-5 py-3 text-right">{scoreColHeader}</th>
+                        <th className="px-5 py-3 text-right">Accuracy</th>
+                        <th className="px-5 py-3 text-right">Best streak</th>
+                        <th className="px-5 py-3 text-right">Runs</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableEntries.map((entry) => (
+                        <tr
+                          key={`${entry.rank}-${entry.username}`}
                           className={cn(
-                            "px-5 py-3.5 text-right font-display text-xl tabular-nums",
-                            ratingTone(entry.score),
+                            "border-t border-line/60 transition-colors hover:bg-chalk/[0.03]",
+                            entry.is_current_user && "bg-brand/[0.06] hover:bg-brand/[0.09]",
                           )}
                         >
-                          {formatNumber(entry.score)}{" "}
-                          <span className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
-                            {scoreType}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
-                          {entry.accuracy}%
-                        </td>
-                        <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
-                          <Flame className="mr-1 inline h-3.5 w-3.5 text-orange-400" />
-                          {entry.best_streak}
-                        </td>
-                        <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
-                          {entry.games_played}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          <td className="px-5 py-3.5">
+                            <RankBadge rank={entry.rank} />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <Link
+                              to={entry.username ? `/profile/${entry.username}` : "#"}
+                              className="flex min-w-0 items-center gap-3 hover:text-brand"
+                            >
+                              <Avatar
+                                name={entry.display_name || entry.username}
+                                src={entry.avatar_url}
+                                size="sm"
+                              />
+                              <span className="truncate text-sm font-semibold text-chalk">
+                                {entry.display_name || entry.username}
+                                {entry.is_current_user ? (
+                                  <span className="ml-2 text-xs font-bold text-brand">You</span>
+                                ) : null}
+                              </span>
+                            </Link>
+                          </td>
+                          <td
+                            className={cn(
+                              "px-5 py-3.5 text-right font-mono text-lg font-bold tabular-nums",
+                              metricTone(entry.score, sort, period, entry.rank),
+                            )}
+                          >
+                            {formatMetric(entry.score, scoreType)}
+                            {scoreType !== "%" ? (
+                              <span className="ml-1 font-sans text-xs font-normal text-mute">
+                                {scoreType}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
+                            {entry.accuracy}%
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
+                            <Flame className="mr-1 inline h-3.5 w-3.5 text-signal" aria-hidden="true" />
+                            {entry.best_streak}
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-mono text-sm tabular-nums text-mute">
+                            {entry.games_played}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-              <div className="divide-y divide-line/50 md:hidden">
-                {entries.map((entry) => (
-                  <div
-                    key={`${entry.rank}-${entry.username}`}
-                    className={cn(
-                      "grid grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3.5 sm:px-4",
-                      entry.is_current_user && "bg-clutch/[0.045]",
-                    )}
-                  >
-                    <RankBadge rank={entry.rank} />
-                    <Link
-                      to={entry.username ? `/profile/${entry.username}` : "#"}
-                      className="flex min-w-0 items-center gap-2.5"
-                    >
-                      <Avatar
-                        name={entry.display_name || entry.username}
-                        src={entry.avatar_url}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-chalk">
-                          {entry.display_name || entry.username}
-                          {entry.is_current_user ? (
-                            <span className="ml-1.5 font-mono text-xs uppercase text-clutch">
-                              You
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="truncate font-mono text-xs uppercase tracking-[0.08em] text-mute">
-                          {entry.accuracy}% accuracy · {entry.best_streak} streak ·{" "}
-                          {entry.games_played} runs
-                        </p>
-                      </div>
-                    </Link>
-                    <p
+                <div className="divide-y divide-line/60 md:hidden">
+                  {tableEntries.map((entry) => (
+                    <div
+                      key={`${entry.rank}-${entry.username}`}
                       className={cn(
-                        "text-right font-display text-xl tabular-nums",
-                        ratingTone(entry.score),
+                        "grid grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5",
+                        entry.is_current_user && "bg-brand/[0.06]",
                       )}
                     >
-                      {formatNumber(entry.score)}
-                      <span className="ml-1 font-mono text-xs uppercase tracking-[0.08em] text-mute">
-                        {scoreType}
-                      </span>
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
+                      <RankBadge rank={entry.rank} />
+                      <Link
+                        to={entry.username ? `/profile/${entry.username}` : "#"}
+                        className="flex min-w-0 items-center gap-2.5"
+                      >
+                        <Avatar
+                          name={entry.display_name || entry.username}
+                          src={entry.avatar_url}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-chalk">
+                            {entry.display_name || entry.username}
+                            {entry.is_current_user ? (
+                              <span className="ml-1.5 text-xs font-bold text-brand">You</span>
+                            ) : null}
+                          </p>
+                          <p className="truncate text-xs text-mute">
+                            <span className="font-mono tabular-nums">{entry.accuracy}%</span> acc ·{" "}
+                            <span className="font-mono tabular-nums">{entry.best_streak}</span>{" "}
+                            streak · <span className="font-mono tabular-nums">{entry.games_played}</span>{" "}
+                            runs
+                          </p>
+                        </div>
+                      </Link>
+                      <p
+                        className={cn(
+                          "text-right font-mono text-lg font-bold tabular-nums",
+                          metricTone(entry.score, sort, period, entry.rank),
+                        )}
+                      >
+                        {formatMetric(entry.score, scoreType)}
+                        {scoreType !== "%" ? (
+                          <span className="ml-1 font-sans text-xs font-normal text-mute">
+                            {scoreType}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
             {currentUser && !entries.some((entry) => entry.is_current_user) ? (
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-clutch/25 bg-clutch/[0.04] px-4 py-3">
+              <div className="mt-3 flex items-center gap-3 rounded-[4px] border border-brand/40 bg-brand/[0.06] px-4 py-3">
                 <RankBadge rank={currentUser.rank} />
                 <Avatar
                   name={currentUser.display_name || currentUser.username}
@@ -423,52 +455,26 @@ export default function LeaderboardPage() {
                   size="sm"
                 />
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-chalk">
+                  <p className="text-sm font-bold text-chalk">
                     {currentUser.display_name || currentUser.username}
-                    <span className="ml-2 font-mono text-xs uppercase tracking-[0.1em] text-clutch">
-                      You
-                    </span>
+                    <span className="ml-2 text-xs font-bold text-brand">You</span>
                   </p>
-                  <p className="font-mono text-xs uppercase tracking-[0.08em] text-mute">
-                    {currentUser.accuracy}% accuracy · {currentUser.best_streak} streak
+                  <p className="text-xs text-mute">
+                    <span className="font-mono tabular-nums">{currentUser.accuracy}%</span> accuracy
+                    · <span className="font-mono tabular-nums">{currentUser.best_streak}</span>{" "}
+                    streak
                   </p>
                 </div>
-                <p className="font-display text-xl text-chalk">
-                  {formatNumber(currentUser.score)}{" "}
-                  <span className="font-mono text-xs text-mute">{scoreType}</span>
+                <p className="font-mono text-lg font-bold tabular-nums text-chalk">
+                  {formatMetric(currentUser.score, scoreType)}
+                  {scoreType !== "%" ? (
+                    <span className="ml-1 font-sans text-xs font-normal text-mute">{scoreType}</span>
+                  ) : null}
                 </p>
               </div>
             ) : null}
           </>
         )}
-
-        <div className="mt-7 grid gap-3 sm:grid-cols-3">
-          {[
-            {
-              icon: Users,
-              title: "One shared ladder",
-              body: "Every player is ranked on the same Clutch or Choke? board.",
-            },
-            {
-              icon: Target,
-              title: "Earned in-game",
-              body: "Rankings come from completed sessions, so every point has a game behind it.",
-            },
-            {
-              icon: Flame,
-              title: "A fresh race",
-              body: "Switch between today, this week, and all-time to find your next target.",
-            },
-          ].map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-xl border border-line bg-ink-900/40 p-4 shadow-soft sm:p-5">
-              <Icon className="h-4 w-4 text-clutch" />
-              <p className="mt-3 font-mono text-xs font-bold uppercase tracking-[0.12em] text-chalk">
-                {title}
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-mute">{body}</p>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
