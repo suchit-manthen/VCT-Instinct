@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T09:26:00+05:30",
+  "title": "Design System: VCT Instinct",
+  "extensions": {
+    "colorMeta": {
+      "vct-crimson": {
+        "role": "primary",
+        "displayName": "VCT Crimson",
+        "canonical": "#FF4655",
+        "tonalRamp": ["#3B0C12", "#62131D", "#8B1B29", "#B42435", "#D93644", "#FF4655", "#FF858F", "#FFD6DA"]
+      },
+      "vct-crimson-solid": {
+        "role": "primary",
+        "displayName": "VCT Crimson Solid",
+        "canonical": "#D93644",
+        "tonalRamp": ["#360B10", "#5A121A", "#801925", "#A82230", "#D93644", "#ED5B68", "#F79AA2", "#FCE0E3"]
+      },
+      "vct-crimson-bright": {
+        "role": "primary",
+        "displayName": "VCT Crimson Bright",
+        "canonical": "#FF6370",
+        "tonalRamp": ["#3E1016", "#661A23", "#902432", "#BA3042", "#E34558", "#FF6370", "#FF9CA4", "#FFE0E3"]
+      },
+      "clutch-teal": {
+        "role": "secondary",
+        "displayName": "Clutch Teal",
+        "canonical": "#10D9A0",
+        "tonalRamp": ["#05261D", "#084232", "#0B624A", "#0D8766", "#0FB084", "#10D9A0", "#6AEAC4", "#D2FAF0"]
+      },
+      "clutch-teal-bright": {
+        "role": "secondary",
+        "displayName": "Clutch Teal Bright",
+        "canonical": "#3CE8B8",
+        "tonalRamp": ["#072920", "#0C4838", "#126A53", "#189171", "#22BC93", "#3CE8B8", "#8BF2D4", "#DBFCF3"]
+      },
+      "clutch-ink": {
+        "role": "secondary",
+        "displayName": "Clutch Ink",
+        "canonical": "#071A14",
+        "tonalRamp": ["#040E0B", "#071A14", "#103227", "#1D4F3E", "#32705B", "#569680", "#95C3B3", "#DCECE7"]
+      },
+      "signal-gold": {
+        "role": "tertiary",
+        "displayName": "Signal Gold",
+        "canonical": "#F2C94C",
+        "tonalRamp": ["#332708", "#57430D", "#7F6314", "#A9851C", "#D4AA2E", "#F2C94C", "#F8DF8E", "#FDF4D7"]
+      },
+      "stage-void": {
+        "role": "neutral",
+        "displayName": "Stage Void",
+        "canonical": "#0B131B",
+        "tonalRamp": ["#060A0F", "#0B131B", "#14202D", "#223446", "#374F66", "#58738C", "#93A9BD", "#DBE3EB"]
+      },
+      "broadcast-navy": {
+        "role": "neutral",
+        "displayName": "Broadcast Navy",
+        "canonical": "#0F1923",
+        "tonalRamp": ["#080E14", "#0F1923", "#182736", "#273C51", "#3D566F", "#5F7A94", "#98AEC2", "#DEE6EE"]
+      },
+      "desk-slate": {
+        "role": "neutral",
+        "displayName": "Desk Slate",
+        "canonical": "#152230",
+        "tonalRamp": ["#0B121A", "#152230", "#213346", "#314961", "#486480", "#6A85A0", "#A1B5C9", "#E2E9F0"]
+      },
+      "control-slate": {
+        "role": "neutral",
+        "displayName": "Control Slate",
+        "canonical": "#1C2C3D",
+        "tonalRamp": ["#0E1721", "#1C2C3D", "#2A4057", "#3C5773", "#547291", "#7691AD", "#ABBDD0", "#E5ECF2"]
+      },
+      "hairline-slate": {
+        "role": "neutral",
+        "displayName": "Hairline Slate",
+        "canonical": "#2A3B4C",
+        "tonalRamp": ["#131C24", "#202E3B", "#2A3B4C", "#41576D", "#5D768E", "#8198AE", "#B4C4D3", "#E8EEF3"]
+      },
+      "warm-chalk": {
+        "role": "neutral",
+        "displayName": "Warm Chalk",
+        "canonical": "#ECE8E1",
+        "tonalRamp": ["#262421", "#423F3B", "#635F59", "#87827B", "#ACA79E", "#CFCAC1", "#ECE8E1", "#F8F6F3"]
+      },
+      "slate-mute": {
+        "role": "neutral",
+        "displayName": "Slate Mute",
+        "canonical": "#9BA8B5",
+        "tonalRamp": ["#1C2126", "#313942", "#4B5661", "#687684", "#8593A1", "#9BA8B5", "#C5CDD6", "#ECEFF2"]
+      },
+      "pure-white": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#262626", "#454545", "#666666", "#8A8A8A", "#ADADAD", "#CFCFCF", "#EBEBEB", "#FFFFFF"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headlines (CLUTCH OR CHOKE?) and primary page titles only." },
+      "headline": { "displayName": "Headline", "purpose": "Major section headers and in-video verdict titles." },
+      "title": { "displayName": "Title", "purpose": "Card titles, modal headers, and in-video prompt questions." },
+      "body": { "displayName": "Body", "purpose": "Descriptions, rules lists, leaderboard names, and modal copy." },
+      "label": { "displayName": "Label", "purpose": "Section eyebrows, form labels, chips, and status badges (12px minimum)." },
+      "numeral": { "displayName": "Numeral", "purpose": "Tabular numeric telemetry only: scores, timers, round counters, ranks, and keycaps." }
+    },
+    "shadows": [
+      {
+        "name": "soft",
+        "value": "0 1px 2px rgba(4, 9, 14, 0.45), 0 8px 24px -14px rgba(4, 9, 14, 0.7)",
+        "purpose": "Subtle grounding for summary blocks and secondary stat bars."
+      },
+      {
+        "name": "card",
+        "value": "0 14px 40px -18px rgba(4, 9, 14, 0.85)",
+        "purpose": "Anchors the 16:9 video stage, auth card, and modal dialogs."
+      },
+      {
+        "name": "lift",
+        "value": "0 22px 54px -20px rgba(4, 9, 14, 0.85)",
+        "purpose": "Separates in-video result cards and modal surfaces over paused footage."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-smooth",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Standard broadcast easing for fade-ups and score pops."
+      },
+      {
+        "name": "duration-control",
+        "value": "150ms",
+        "purpose": "Color and border feedback on buttons, inputs, and nav links."
+      },
+      {
+        "name": "duration-reveal",
+        "value": "280ms",
+        "purpose": "Overlay entrances (fadeUp, scorePop) during gameplay transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "container-max", "value": "1480px" },
+      { "name": "gameplay-max", "value": "1320px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary VCT Crimson CTA for starting runs and submitting forms.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><polygon points=\"6 4 20 12 6 20 6 4\"/></svg>Start a 5-round run</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px; border: 1px solid transparent; border-radius: 3px; background: #D93644; color: #FFFFFF; font-family: Manrope, Inter, system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: #FF4655; } .ds-btn-primary:active { background: #B82936; } .ds-btn-primary:focus-visible { outline: 2px solid #FF4655; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary Desk Slate button for leaderboard and auxiliary navigation.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\">Leaderboard</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px; border: 1px solid #2A3B4C; border-radius: 3px; background: #152230; color: #ECE8E1; font-family: Manrope, Inter, system-ui, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-btn-outline:hover { background: #1C2C3D; border-color: rgba(236, 232, 225, 0.4); } .ds-btn-outline:active { background: #0F1923; } .ds-btn-outline:focus-visible { outline: 2px solid #FF4655; outline-offset: 2px; }"
+    },
+    {
+      "name": "Clutch Call Button",
+      "kind": "custom",
+      "refersTo": "button-clutch",
+      "description": "In-video positive prediction call button with keyboard shortcut hint.",
+      "html": "<button type=\"button\" class=\"ds-call-clutch\"><span class=\"ds-call-label\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>CLUTCH</span><kbd class=\"ds-kbd\">C / ←</kbd></button>",
+      "css": ".ds-call-clutch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 12px 20px; border: 1px solid rgba(16, 217, 160, 0.65); border-radius: 4px; background: rgba(11, 19, 27, 0.92); color: #ECE8E1; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; } .ds-call-clutch:hover, .ds-call-clutch:active { background: #10D9A0; border-color: #10D9A0; color: #071A14; } .ds-call-clutch:focus-visible { outline: 2px solid #10D9A0; outline-offset: 2px; } .ds-call-label { display: inline-flex; align-items: center; gap: 10px; font-family: Anton, Impact, sans-serif; font-size: 26px; letter-spacing: 0.03em; text-transform: uppercase; } .ds-kbd { padding: 2px 6px; border: 1px solid currentColor; border-radius: 2px; opacity: 0.72; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; }"
+    },
+    {
+      "name": "Choke Call Button",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "In-video negative prediction call button with keyboard shortcut hint.",
+      "html": "<button type=\"button\" class=\"ds-call-choke\"><span class=\"ds-call-label\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>CHOKE</span><kbd class=\"ds-kbd\">X / →</kbd></button>",
+      "css": ".ds-call-choke { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 12px 20px; border: 1px solid rgba(255, 70, 85, 0.65); border-radius: 4px; background: rgba(11, 19, 27, 0.92); color: #ECE8E1; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; } .ds-call-choke:hover, .ds-call-choke:active { background: #D93644; border-color: #FF4655; color: #FFFFFF; } .ds-call-choke:focus-visible { outline: 2px solid #FF4655; outline-offset: 2px; } .ds-call-label { display: inline-flex; align-items: center; gap: 10px; font-family: Anton, Impact, sans-serif; font-size: 26px; letter-spacing: 0.03em; text-transform: uppercase; } .ds-kbd { padding: 2px 6px; border: 1px solid currentColor; border-radius: 2px; opacity: 0.72; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; }"
+    },
+    {
+      "name": "Status & Scenario Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "12px sharp-cornered badges for Live mode status, maps, and 1vN situations.",
+      "html": "<div class=\"ds-chip-row\"><span class=\"ds-badge-live\">Live</span><span class=\"ds-chip\">Ascent</span><span class=\"ds-chip-crimson\">1v4</span></div>",
+      "css": ".ds-chip-row { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-badge-live { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid rgba(16, 217, 160, 0.4); border-radius: 3px; background: rgba(16, 217, 160, 0.1); color: #10D9A0; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 700; } .ds-chip { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid #2A3B4C; border-radius: 3px; background: #152230; color: #ECE8E1; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 600; } .ds-chip-crimson { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid rgba(255, 70, 85, 0.35); border-radius: 3px; background: rgba(255, 70, 85, 0.12); color: #FF4655; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Stage Void input well with sharp hairline border and VCT Crimson focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Username</span><input class=\"ds-input\" type=\"text\" placeholder=\"Enter callsign\" /></label>",
+      "css": ".ds-field { display: block; } .ds-label { display: block; margin-bottom: 6px; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 600; color: #9BA8B5; } .ds-input { width: 100%; height: 44px; padding: 10px 14px; border: 1px solid #2A3B4C; border-radius: 3px; background: #0B131B; color: #ECE8E1; font-family: Manrope, Inter, sans-serif; font-size: 14px; transition: border-color 150ms; } .ds-input::placeholder { color: rgba(155, 168, 181, 0.6); } .ds-input:focus { border-color: #FF4655; outline: 2px solid #FF4655; outline-offset: 1px; }"
+    },
+    {
+      "name": "Broadcast Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Sticky Stage Void header with VCT Instinct mark, active crimson underline, and CTA.",
+      "html": "<header class=\"ds-nav\"><div class=\"ds-nav-left\"><span class=\"ds-logo\"><span class=\"ds-logo-red\">VCT</span> INSTINCT</span><nav class=\"ds-nav-links\"><a class=\"ds-nav-link ds-nav-active\" href=\"#\">Play</a><a class=\"ds-nav-link\" href=\"#\">Modes</a><a class=\"ds-nav-link\" href=\"#\">Leaderboard</a></nav></div><a class=\"ds-nav-cta\" href=\"#\">Play now</a></header>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 20px; border-bottom: 1px solid #2A3B4C; background: #0B131B; color: #ECE8E1; } .ds-nav-left { display: flex; align-items: center; gap: 28px; } .ds-logo { font-family: Anton, Impact, sans-serif; font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase; } .ds-logo-red { color: #FF4655; } .ds-nav-links { display: flex; align-items: center; gap: 20px; } .ds-nav-link { position: relative; padding: 8px 0; color: #9BA8B5; font-family: Manrope, Inter, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; transition: color 150ms; } .ds-nav-link:hover, .ds-nav-active { color: #ECE8E1; } .ds-nav-active::after { content: ''; position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: #FF4655; } .ds-nav-cta { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 15px; border-radius: 3px; background: #D93644; color: #FFFFFF; font-family: Manrope, Inter, sans-serif; font-size: 13px; font-weight: 700; text-decoration: none; transition: background-color 150ms; } .ds-nav-cta:hover { background: #FF4655; } .ds-nav-cta:focus-visible { outline: 2px solid #FF4655; outline-offset: 2px; }"
+    },
+    {
+      "name": "Broadcast Stage Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Desk Slate card with crisp hairline framing and subtle chalk hover border.",
+      "html": "<article class=\"ds-card\"><span class=\"ds-card-step\">01</span><h3 class=\"ds-card-title\">Watch the setup</h3><p class=\"ds-card-body\">Real VCT 1v2–1v5 rounds up to the decisive duel.</p></article>",
+      "css": ".ds-card { padding: 20px; border: 1px solid #2A3B4C; border-radius: 4px; background: #152230; color: #ECE8E1; transition: border-color 150ms; } .ds-card:hover { border-color: rgba(236, 232, 225, 0.3); } .ds-card-step { display: block; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; font-weight: 700; color: #FF4655; font-variant-numeric: tabular-nums; } .ds-card-title { margin: 6px 0 0; font-family: Manrope, Inter, sans-serif; font-size: 15px; font-weight: 700; color: #ECE8E1; } .ds-card-body { margin: 6px 0 0; font-family: Manrope, Inter, sans-serif; font-size: 13px; line-height: 1.5; color: #9BA8B5; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Broadcast Desk",
+    "overview": "VCT Instinct is styled like a live VALORANT Champions Tour production desk: disciplined, sharp-edged, and built to get out of the way of the footage. Deep navy-slate surfaces recede behind crisp 16:9 gameplay, warm chalk typography cuts cleanly through dark chrome without sterile glare, and VCT Crimson marks decisive actions with zero decorative clutter.\n\nEvery layout rejects generic dark-mode SaaS tropes—no pitch-black voids, no blurry neon background blobs, no bubbly pill cards, and no monospace-everywhere pseudo-terminal copy. Surfaces communicate hierarchy through tight tonal layering, 1px architectural hairlines, and unambiguous verdict colors that echo an official esports broadcast HUD.",
+    "keyCharacteristics": [
+      "Broadcast-first widescreen hierarchy: A generous desktop stage (1480px max width with comfortable edge breathing room) gives live VCT footage clear visual dominance over surrounding controls.",
+      "Tonal navy-slate layering: Surfaces step cleanly across Stage Void (#0B131B), Broadcast Navy (#0F1923), Desk Slate (#152230), and Control Slate (#1C2C3D) separated by crisp 1px hairlines (#2A3B4C).",
+      "Sharp architectural geometry: Consistent 2px–4px radii replace soft rounded SaaS cards across buttons, badges, inputs, modals, and video frames.",
+      "Strict color semantics: VCT Crimson drives primary brand CTAs and Choke outcomes, while Clutch Teal is reserved exclusively for Clutch calls and correct-call confirmations.",
+      "Disciplined typography: Condensed Anton display headlines paired with Manrope UI copy and tabular JetBrains Mono reserved strictly for numerals, scores, ranks, and clocks."
+    ],
+    "rules": [
+      {
+        "name": "The Crimson-for-Action, Teal-for-Clutch Rule",
+        "body": "Primary navigation and start-run CTAs always use VCT Crimson Solid (#D93644 -> #FF4655 on hover). Never use Clutch Teal (#10D9A0) on generic marketing CTAs; reserve it strictly for Clutch predictions, correct-answer confirmations, and live status signals so players build an instant reflex during gameplay.",
+        "section": "colors"
+      },
+      {
+        "name": "The AA Button Floor Rule",
+        "body": "Use VCT Crimson (#FF4655) for large display text, hairlines, and icons, but always fill standard-size solid red buttons with VCT Crimson Solid (#D93644) and #FFFFFF text so every 14px button passes WCAG AA contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numbers-Only Mono Rule",
+        "body": "Monospace typography (JetBrains Mono) is strictly for numbers, scores, clocks, and keycaps. Prose labels, eyebrows, form captions, and subtitles always use Manrope (font-sans). Audit test: no multi-word prose sentence should carry font-mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Glow Rule",
+        "body": "Depth comes from navy-slate tonal shifts and crisp 1px borders—never from colored neon box-shadows, ambient background blur orbs (blur-[100px]), or glassmorphic gradients behind static sections.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Broadcast Navy (#0F1923) as the page canvas and step up to Desk Slate (#152230) and Control Slate (#1C2C3D) for nested panels.",
+      "Do fill primary solid red buttons with VCT Crimson Solid (#D93644) and Pure White (#FFFFFF) text so every CTA clears WCAG AA contrast.",
+      "Do keep corners sharp and consistent (2px, 3px, or 4px) across cards, buttons, inputs, badges, and video frames.",
+      "Do use the 1480px .site-container (and 1320px gameplay stage) with px-5 sm:px-8 lg:px-12 xl:px-14 padding so desktop layouts feel widescreen with balanced side breathing room.",
+      "Do reserve JetBrains Mono strictly for numerals, timers, scores, ranks, and keyboard shortcut keycaps with tabular-nums.",
+      "Do keep gameplay call and result panels overlaid inside the 16:9 video frame so a full round plays without vertical scrolling."
+    ],
+    "donts": [
+      "Don't add ambient neon blur blobs (blur-[100px]), decorative grid textures, scanlines, or colored glow drop-shadows behind sections.",
+      "Don't use Clutch Teal (#10D9A0) on generic non-verdict buttons or primary navigation CTAs; keep it exclusive to Clutch calls, correct verdicts, and live status.",
+      "Don't use rounded SaaS pill containers (rounded-xl, rounded-2xl) on public cards, modals, or buttons.",
+      "Don't drop any visible UI text below 12px (text-xs) or apply font-mono uppercase tracking to regular prose labels.",
+      "Don't display internal database totals, clip pool counts, prediction counters, or server/token implementation jargon anywhere in public components."
+    ]
+  }
+}
