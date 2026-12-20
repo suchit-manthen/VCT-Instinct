@@ -25,7 +25,7 @@ Scoring (`apps/games/models.py: DEFAULT_SCORING`): difficulty points easy 100 / 
 - Frontend: React 19, Vite 6, Tailwind 3.4, @tanstack/react-query 5, react-router-dom 7, lucide-react. No ESLint installed, no tests.
 - Run backend: in `backend/`, run `python manage.py runserver 127.0.0.1:8000`. Run frontend: in `frontend/`, run `npm run dev` (port 5173, proxies or uses `VITE_API_URL`).
 - Backend tests: `python manage.py test` in `backend/` (`apps/clips/tests.py`, `apps/sessions/tests.py`, `apps/leaderboard/tests.py`).
-- Staff user: `instinct_admin` / `InstinctAdmin!2026`.
+- Staff user: configured via `createsuperuser` or `DJANGO_ADMIN_PASSWORD` env var (never hardcode credentials in repo).
 - External binaries: `ffmpeg`, `ffprobe`, `yt-dlp` (YouTube needs network; the default sandbox may block it).
 
 ## 3. Directory map (key files only)

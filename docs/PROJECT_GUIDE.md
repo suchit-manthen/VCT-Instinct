@@ -66,7 +66,7 @@ flowchart LR
 | http://127.0.0.1:8000/django-admin/ | Django Admin (includes the AI trim review screens) |
 | http://127.0.0.1:8000/api/health/ | Health check |
 
-Staff login: `instinct_admin` / `InstinctAdmin!2026`. Change this before deploying anywhere.
+Staff login: create via `python manage.py createsuperuser` or `DJANGO_ADMIN_USERNAME`/`DJANGO_ADMIN_PASSWORD` env vars (never commit passwords).
 
 ---
 
