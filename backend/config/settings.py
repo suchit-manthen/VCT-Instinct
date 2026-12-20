@@ -194,6 +194,7 @@ REST_FRAMEWORK = {
         "auth": os.getenv("THROTTLE_AUTH", "30/hour"),
         "prediction": os.getenv("THROTTLE_PREDICTION", "200/hour"),
         "session_start": os.getenv("THROTTLE_SESSION_START", "120/hour"),
+        "submission": os.getenv("THROTTLE_SUBMISSION", "5/hour"),
     },
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
 }

@@ -14,7 +14,7 @@ from apps.clips.analysis.services import (
     reject_recommendation,
     revert_recommendation,
 )
-from apps.clips.models import Clip
+from apps.clips.models import Clip, ClipSubmission
 
 ANALYSIS_READONLY = (
     "analysis_status",
@@ -312,3 +312,38 @@ class ClipAdmin(admin.ModelAdmin):
             self.message_user(request, f"Reverted {reverted} clip(s) to original timestamps.", messages.SUCCESS)
         if errors:
             self.message_user(request, " | ".join(errors[:5]), messages.ERROR)
+
+
+@admin.register(ClipSubmission)
+class ClipSubmissionAdmin(admin.ModelAdmin):
+    list_display = (
+        "event",
+        "match_label",
+        "map_name",
+        "round_number",
+        "player",
+        "scenario",
+        "outcome",
+        "status",
+        "submitted_by",
+        "created_at",
+    )
+    list_filter = ("status", "outcome")
+    search_fields = ("event", "match_label", "player", "map_name", "notes")
+    readonly_fields = ("id", "submitted_by", "created_at", "updated_at")
+    actions = ("mark_approved", "mark_added", "mark_rejected")
+
+    @admin.action(description="Mark selected suggestions as approved")
+    def mark_approved(self, request, queryset):
+        count = queryset.update(status=ClipSubmission.Status.APPROVED)
+        self.message_user(request, f"Marked {count} suggestion(s) as approved.", messages.SUCCESS)
+
+    @admin.action(description="Mark selected suggestions as added to library")
+    def mark_added(self, request, queryset):
+        count = queryset.update(status=ClipSubmission.Status.ADDED)
+        self.message_user(request, f"Marked {count} suggestion(s) as added.", messages.SUCCESS)
+
+    @admin.action(description="Mark selected suggestions as rejected")
+    def mark_rejected(self, request, queryset):
+        count = queryset.update(status=ClipSubmission.Status.REJECTED)
+        self.message_user(request, f"Marked {count} suggestion(s) as rejected.", messages.SUCCESS)

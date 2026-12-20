@@ -1919,6 +1919,94 @@ class Phase2IngestAndReviewTests(APITestCase):
         self.assertEqual((clip.start_timestamp, clip.prediction_timestamp, clip.end_timestamp), (50.0, 56.0, 61.0))
 
 
+class ClipSubmissionAPITests(APITestCase):
+    def test_guest_and_user_can_submit_round_suggestions(self):
+        from apps.clips.models import ClipSubmission
+
+        guest_res = self.client.post(
+            "/api/submissions/",
+            {
+                "event": "Champions 2024",
+                "match_label": "FNC vs SEN",
+                "map_name": "Sunset",
+                "round_number": "12",
+                "player": "TenZ",
+                "scenario": "1v4",
+                "outcome": "positive",
+                "clip_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "notes": "Insane clutch on A site",
+            },
+            format="json",
+        )
+        self.assertEqual(guest_res.status_code, 201, guest_res.data)
+        self.assertEqual(ClipSubmission.objects.count(), 1)
+        self.assertIsNone(ClipSubmission.objects.first().submitted_by)
+
+        user = User.objects.create_user(username="clip_hunter", password="StrongPass!234")
+        token, _ = Token.objects.get_or_create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        user_res = self.client.post(
+            "/api/submissions/",
+            {
+                "event": "Masters Madrid 2024",
+                "match_label": "PRX vs LOUD",
+                "player": "f0rsakeN",
+                "outcome": "negative",
+            },
+            format="json",
+        )
+        self.assertEqual(user_res.status_code, 201, user_res.data)
+        latest = ClipSubmission.objects.get(pk=user_res.data["id"])
+        self.assertEqual(latest.submitted_by, user)
+
+    def test_submission_rejects_bad_url_scheme_and_protects_admin_endpoint(self):
+        bad = self.client.post(
+            "/api/submissions/",
+            {
+                "event": "Champions 2024",
+                "match_label": "FNC vs SEN",
+                "player": "TenZ",
+                "outcome": "positive",
+                "clip_url": "javascript:alert(1)",
+            },
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        denied = self.client.get("/api/admin/submissions/")
+        self.assertIn(denied.status_code, {401, 403})
+
+        staff = User.objects.create_user(
+            username="sub_admin", password="StrongPass!234", is_staff=True
+        )
+        token, _ = Token.objects.get_or_create(user=staff)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        created = self.client.post(
+            "/api/submissions/",
+            {
+                "event": "Masters Tokyo 2023",
+                "match_label": "EG vs FNC",
+                "player": "Derke",
+                "outcome": "positive",
+            },
+            format="json",
+        )
+        sub_id = created.data["id"]
+
+        listed = self.client.get("/api/admin/submissions/?status=pending")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.data), 1)
+
+        patched = self.client.patch(
+            f"/api/admin/submissions/{sub_id}/",
+            {"status": "added"},
+            format="json",
+        )
+        self.assertEqual(patched.status_code, 200)
+        self.assertEqual(patched.data["status"], "added")
+
+
+
 
 
 

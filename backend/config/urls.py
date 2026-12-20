@@ -7,7 +7,11 @@ from rest_framework.routers import DefaultRouter
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from apps.clips.views import AdminClipViewSet
+from apps.clips.views import (
+    AdminClipSubmissionViewSet,
+    AdminClipViewSet,
+    ClipSubmissionCreateView,
+)
 from apps.common.media import serve_media
 from apps.games.views import AdminGameModeViewSet
 from apps.sessions.views import AdminChallengeViewSet
@@ -32,11 +36,13 @@ class HealthView(APIView):
 
 router = DefaultRouter()
 router.register("admin/clips", AdminClipViewSet, basename="admin-clips")
+router.register("admin/submissions", AdminClipSubmissionViewSet, basename="admin-submissions")
 router.register("admin/games", AdminGameModeViewSet, basename="admin-games")
 router.register("admin/challenges", AdminChallengeViewSet, basename="admin-challenges")
 
 api_patterns = [
     path("health/", HealthView.as_view(), name="health"),
+    path("submissions/", ClipSubmissionCreateView.as_view(), name="clip-submission-create"),
     path("", include("apps.accounts.urls")),
     path("", include("apps.games.urls")),
     path("", include("apps.sessions.urls")),

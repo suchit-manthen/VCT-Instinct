@@ -231,3 +231,48 @@ class Clip(models.Model):
     def public_context(self):
         """Context is explicitly authored by admins and must never contain the outcome."""
         return self.context or {}
+
+
+class ClipSubmission(models.Model):
+    """Community-submitted round suggestion awaiting manual review and trimming."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        APPROVED = "approved", "Approved"
+        ADDED = "added", "Added to library"
+        REJECTED = "rejected", "Rejected"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="clip_submissions",
+    )
+    event = models.CharField(max_length=120)
+    match_label = models.CharField(max_length=120)
+    map_name = models.CharField(max_length=60, blank=True)
+    round_number = models.CharField(max_length=20, blank=True)
+    player = models.CharField(max_length=80)
+    scenario = models.CharField(max_length=20, blank=True)
+    outcome = models.CharField(
+        max_length=16, choices=Clip.Outcome.choices, default=Clip.Outcome.POSITIVE
+    )
+    clip_url = models.URLField(max_length=500, blank=True)
+    notes = models.TextField(max_length=600, blank=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True
+    )
+    admin_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.event} · {self.match_label} · {self.player} ({self.get_outcome_display()})"

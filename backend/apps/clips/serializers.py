@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.clips.models import Clip
+from apps.clips.models import Clip, ClipSubmission
 from apps.common.serializers import absolute_file_url
 from apps.games.models import GameMode
 
@@ -263,3 +263,58 @@ class ClipAdminSerializer(serializers.ModelSerializer):
         if context is not None and not isinstance(context, dict):
             raise serializers.ValidationError({"context": "Context must be an object."})
         return attrs
+
+
+class ClipSubmissionCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ClipSubmission
+        fields = [
+            "id",
+            "event",
+            "match_label",
+            "map_name",
+            "round_number",
+            "player",
+            "scenario",
+            "outcome",
+            "clip_url",
+            "notes",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def validate_clip_url(self, value):
+        url = (value or "").strip()
+        if not url:
+            return ""
+        lowered = url.lower()
+        if not (lowered.startswith("https://") or lowered.startswith("http://")):
+            raise serializers.ValidationError("Enter a valid http:// or https:// link.")
+        return url
+
+
+class ClipSubmissionAdminSerializer(serializers.ModelSerializer):
+    submitted_by_username = serializers.CharField(
+        source="submitted_by.username", read_only=True, default=None
+    )
+
+    class Meta:
+        model = ClipSubmission
+        fields = [
+            "id",
+            "submitted_by_username",
+            "event",
+            "match_label",
+            "map_name",
+            "round_number",
+            "player",
+            "scenario",
+            "outcome",
+            "clip_url",
+            "notes",
+            "status",
+            "admin_notes",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "submitted_by_username", "created_at", "updated_at"]

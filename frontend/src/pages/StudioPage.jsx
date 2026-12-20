@@ -4,6 +4,7 @@ import {
   Database,
   Film,
   Gamepad2,
+  Inbox,
   ListChecks,
   Shield,
   ShieldAlert,
@@ -17,10 +18,12 @@ import { AnalyticsPanel } from "../features/studio/AnalyticsPanel";
 import { ClipsPanel } from "../features/studio/ClipsPanel";
 import { ChallengesPanel } from "../features/studio/ChallengesPanel";
 import { ModesPanel } from "../features/studio/ModesPanel";
+import { SubmissionsPanel } from "../features/studio/SubmissionsPanel";
 
 const tabs = [
   { key: "overview", label: "Overview", icon: BarChart3, note: "Analytics" },
   { key: "clips", label: "Clips", icon: Film, note: "Content" },
+  { key: "suggestions", label: "Suggestions", icon: Inbox, note: "Community" },
   { key: "challenges", label: "Challenges", icon: ListChecks, note: "Playlists" },
   { key: "modes", label: "Modes", icon: Gamepad2, note: "Availability" },
 ];
@@ -112,6 +115,7 @@ export default function StudioPage() {
         <div className="animate-fade-up">
           {activeTab === "overview" ? <AnalyticsPanel /> : null}
           {activeTab === "clips" ? <ClipsPanel /> : null}
+          {activeTab === "suggestions" ? <SubmissionsPanel /> : null}
           {activeTab === "challenges" ? <ChallengesPanel /> : null}
           {activeTab === "modes" ? <ModesPanel /> : null}
         </div>

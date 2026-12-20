@@ -11,12 +11,18 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
 from apps.clips.media_split import SplitAssetError, build_split_assets_for_clip
-from apps.clips.models import Clip
-from apps.clips.serializers import ClipAdminSerializer
+from apps.clips.models import Clip, ClipSubmission
+from apps.clips.serializers import (
+    ClipAdminSerializer,
+    ClipSubmissionAdminSerializer,
+    ClipSubmissionCreateSerializer,
+)
 from apps.predictions.models import Prediction
 from apps.sessions.models import ChallengeClip, SessionClip
 
@@ -281,3 +287,39 @@ class AdminClipViewSet(viewsets.ModelViewSet):
                 "detail": "Clip and its media were permanently deleted.",
             }
         )
+
+
+class ClipSubmissionCreateView(APIView):
+    """Public endpoint allowing players to suggest iconic VCT rounds for review."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "submission"
+
+    def post(self, request):
+        serializer = ClipSubmissionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        submission = serializer.save(
+            submitted_by=request.user if request.user.is_authenticated else None
+        )
+        return Response(
+            {
+                "id": str(submission.id),
+                "detail": "Thanks! Your suggestion is in the review queue.",
+                "submission": ClipSubmissionCreateSerializer(submission).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminClipSubmissionViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]
+    serializer_class = ClipSubmissionAdminSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = ClipSubmission.objects.select_related("submitted_by")
+        status_filter = self.request.query_params.get("status")
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        return qs

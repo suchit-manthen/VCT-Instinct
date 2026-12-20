@@ -24,6 +24,7 @@ import { Avatar } from "../components/Avatar";
 import { Modal } from "../components/Modal";
 import { ErrorState, LoadingState, Spinner } from "../components/States";
 import { ReplayVideo } from "../features/gameplay/ResultPanel";
+import { SuggestClipModal } from "../features/submissions/SuggestClipModal";
 
 function ShareModal({ open, onClose, results }) {
   const { push } = useToast();
@@ -179,6 +180,7 @@ export default function ResultsPage() {
   const startRun = useStartRun();
   const [shareOpen, setShareOpen] = useState(false);
   const [replayRound, setReplayRound] = useState(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const resultsQuery = useQuery({
     queryKey: ["results", sessionId],
@@ -569,11 +571,27 @@ export default function ResultsPage() {
                 View your profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
+
+            <div className="rounded-[4px] border border-line bg-ink-850 p-5">
+              <p className="text-sm font-bold text-chalk">Know an iconic VCT round?</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-mute">
+                Suggest a clutch or choke for a future daily run — we review and trim every round
+                before adding it.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSuggestOpen(true)}
+                className="btn-outline btn-sm mt-4 w-full"
+              >
+                Suggest a clip <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </aside>
         </div>
       </div>
 
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} results={results} />
+      <SuggestClipModal open={suggestOpen} onClose={() => setSuggestOpen(false)} />
       {replayRound ? (
         <ReplayVideo
           clip={replayRound.clip}
