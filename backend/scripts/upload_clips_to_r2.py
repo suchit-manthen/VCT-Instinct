@@ -103,13 +103,21 @@ def main() -> int:
     region = (os.getenv("R2_REGION") or "auto").strip() or "auto"
     print(f"Target bucket: {bucket} | endpoint: {endpoint_url}")
 
+    key_id = os.environ["R2_ACCESS_KEY_ID"].strip()
+    secret_key = os.environ["R2_SECRET_ACCESS_KEY"].strip()
+    print(f"Key lengths -> ACCESS_KEY_ID: {len(key_id)} chars (expect ~32), SECRET_ACCESS_KEY: {len(secret_key)} chars (expect ~64)")
+
     client = boto3.client(
         "s3",
         endpoint_url=endpoint_url,
-        aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"].strip(),
-        aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"].strip(),
+        aws_access_key_id=key_id,
+        aws_secret_access_key=secret_key,
         region_name=region,
-        config=Config(signature_version="s3v4", retries={"max_attempts": 5, "mode": "standard"}),
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            retries={"max_attempts": 5, "mode": "standard"},
+        ),
     )
 
     uploaded = 0
@@ -125,12 +133,14 @@ def main() -> int:
                 resp = getattr(exc, "response", None) or {}
                 status = (resp.get("ResponseMetadata") or {}).get("HTTPStatusCode")
                 if status == 403:
+                    err = resp.get("Error") or {}
                     print(
-                        "\nERROR 403 Forbidden from Cloudflare R2.\n"
+                        f"\nERROR 403 Forbidden from Cloudflare R2 (Code: {err.get('Code', 'unknown')}, "
+                        f"Message: {err.get('Message', 'none')}).\n"
                         "Check these 3 things:\n"
                         f"  1. R2_ENDPOINT_URL should be https://<ACCOUNT_ID>.r2.cloudflarestorage.com (no /{bucket} at the end)\n"
                         f"  2. The API token must be scoped to '{bucket}' with 'Object Read & Write' permission\n"
-                        "  3. Confirm R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY match that exact token (no extra spaces).",
+                        "  3. Confirm you copied 'Access Key ID' and 'Secret Access Key' (NOT the top 'Token value').",
                         file=sys.stderr,
                     )
                     return 2
