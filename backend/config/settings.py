@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 from config.storage import s3_storage_settings, signed_url_expire
@@ -22,8 +23,17 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-me-clutch-or-choke")
+_DEV_SECRET_PLACEHOLDERS = {
+    "",
+    "dev-only-change-me-clutch-or-choke",
+    "change-me",
+}
 DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-me-clutch-or-choke").strip()
+if not DEBUG and SECRET_KEY in _DEV_SECRET_PLACEHOLDERS:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be set to a strong random value when DJANGO_DEBUG=False."
+    )
 ALLOWED_HOSTS = env_list(
     "DJANGO_ALLOWED_HOSTS",
     "localhost,127.0.0.1,0.0.0.0,.onrender.com" if not DEBUG else "localhost,127.0.0.1,0.0.0.0,testserver",
