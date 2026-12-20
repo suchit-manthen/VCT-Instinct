@@ -94,8 +94,14 @@ def main() -> int:
     from botocore.config import Config
 
     bucket = os.environ["R2_BUCKET_NAME"].strip()
-    endpoint_url = os.environ["R2_ENDPOINT_URL"].strip()
+    endpoint_url = os.environ["R2_ENDPOINT_URL"].strip().rstrip("/")
+    # Cloudflare's UI often shows https://<account>.r2.cloudflarestorage.com/<bucket>
+    # boto3 expects the account endpoint without the trailing bucket segment.
+    if endpoint_url.endswith(f"/{bucket}"):
+        endpoint_url = endpoint_url[: -(len(bucket) + 1)]
+        print(f"Normalized R2_ENDPOINT_URL (removed trailing '/{bucket}'): {endpoint_url}")
     region = (os.getenv("R2_REGION") or "auto").strip() or "auto"
+    print(f"Target bucket: {bucket} | endpoint: {endpoint_url}")
 
     client = boto3.client(
         "s3",
@@ -113,7 +119,22 @@ def main() -> int:
     for idx, (path, key) in enumerate(files, start=1):
         size = path.stat().st_size
         if not args.force:
-            remote = _remote_size(client, bucket, key)
+            try:
+                remote = _remote_size(client, bucket, key)
+            except Exception as exc:
+                resp = getattr(exc, "response", None) or {}
+                status = (resp.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+                if status == 403:
+                    print(
+                        "\nERROR 403 Forbidden from Cloudflare R2.\n"
+                        "Check these 3 things:\n"
+                        f"  1. R2_ENDPOINT_URL should be https://<ACCOUNT_ID>.r2.cloudflarestorage.com (no /{bucket} at the end)\n"
+                        f"  2. The API token must be scoped to '{bucket}' with 'Object Read & Write' permission\n"
+                        "  3. Confirm R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY match that exact token (no extra spaces).",
+                        file=sys.stderr,
+                    )
+                    return 2
+                raise
             if remote == size:
                 skipped += 1
                 if idx % 20 == 0 or idx == len(files):
