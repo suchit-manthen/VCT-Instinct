@@ -54,6 +54,12 @@ def s3_storage_settings(env: Mapping[str, str] | None = None) -> dict:
 
     signed_urls = _as_bool(env.get("R2_SIGNED_URLS"))
     public_domain = (env.get("R2_PUBLIC_DOMAIN") or "").strip()
+    if public_domain:
+        # django-storages expects a bare hostname (no scheme or trailing slash).
+        for prefix in ("https://", "http://"):
+            if public_domain.lower().startswith(prefix):
+                public_domain = public_domain[len(prefix) :]
+        public_domain = public_domain.rstrip("/")
     expire = signed_url_expire(env)
 
     if signed_urls and public_domain:
