@@ -279,7 +279,7 @@ export default function ProfilePage() {
 
   const statItems = [
     { label: "Total XP", value: formatNumber(profile.total_xp), icon: Sparkles, accent: "text-signal" },
-    { label: "Games", value: profile.games_played, icon: CheckCircle2, accent: "text-clutch" },
+    { label: "Runs", value: profile.games_played, icon: CheckCircle2, accent: "text-clutch" },
     { label: "Accuracy", value: `${profile.accuracy}%`, icon: Target, accent: "text-clutch" },
     { label: "Best score", value: formatNumber(profile.best_score), icon: Trophy, accent: "text-signal" },
     { label: "Best streak", value: profile.best_streak, icon: Flame, accent: "text-brand" },
@@ -371,8 +371,11 @@ export default function ProfilePage() {
           <section>
             <div className="mb-4 flex items-end justify-between">
               <h2 className="display text-3xl text-chalk">Achievements</h2>
-              <span className="font-mono text-xs tabular-nums text-mute">
-                {unlocked.length}/{achievements.length} unlocked
+              <span className="text-xs text-mute">
+                <span className="font-mono tabular-nums">
+                  {unlocked.length}/{achievements.length}
+                </span>{" "}
+                unlocked
               </span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -480,8 +483,8 @@ export default function ProfilePage() {
                     <div key={entry.mode_slug}>
                       <div className="flex items-center justify-between gap-3">
                         <p className="truncate text-sm font-bold text-chalk">{entry.mode_title}</p>
-                        <p className="font-mono text-xs tabular-nums text-mute">
-                          {entry.games_played} runs
+                        <p className="text-xs text-mute">
+                          <span className="font-mono tabular-nums">{entry.games_played}</span> runs
                         </p>
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs text-mute">
@@ -492,7 +495,8 @@ export default function ProfilePage() {
                           streak
                         </span>
                         <span className="font-mono text-sm font-bold tabular-nums text-chalk">
-                          {formatNumber(entry.best_score)} pts
+                          {formatNumber(entry.best_score)}{" "}
+                          <span className="font-sans text-xs font-normal text-mute">pts</span>
                         </span>
                       </div>
                       <div className="mt-2 h-1.5 rounded-[2px] bg-line">

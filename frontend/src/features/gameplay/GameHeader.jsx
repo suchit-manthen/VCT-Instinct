@@ -6,6 +6,7 @@ import { cn, formatScore } from "../../lib/utils";
 export function GameHeader({ mode, round, total, score, answered, onExit, isGuest, username }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpRef = useRef(null);
+  const helpTriggerRef = useRef(null);
 
   useEffect(() => {
     if (!helpOpen) return undefined;
@@ -13,7 +14,10 @@ export function GameHeader({ mode, round, total, score, answered, onExit, isGues
       if (helpRef.current && !helpRef.current.contains(event.target)) setHelpOpen(false);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") setHelpOpen(false);
+      if (event.key === "Escape") {
+        setHelpOpen(false);
+        helpTriggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -75,6 +79,7 @@ export function GameHeader({ mode, round, total, score, answered, onExit, isGues
 
           <div className="relative" ref={helpRef}>
             <button
+              ref={helpTriggerRef}
               type="button"
               onClick={() => setHelpOpen((open) => !open)}
               className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-line text-mute transition-colors hover:border-chalk/40 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"

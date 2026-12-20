@@ -11,16 +11,24 @@ export function PredictionPanel({
   isLocking,
   error,
   basePoints,
+  shortcutsDisabled = false,
 }) {
   const positiveLabel = mode?.positive_label || "CLUTCH";
   const negativeLabel = mode?.negative_label || "CHOKE";
   const points = basePoints || 100;
 
   useEffect(() => {
+    if (shortcutsDisabled) return undefined;
     const onKey = (event) => {
       if (isLocking || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
       const target = event.target;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)) return;
+      if (
+        target?.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target?.tagName)
+      ) {
+        return;
+      }
       const k = event.key.toLowerCase();
       if (k === "c" || event.key === "ArrowLeft") {
         event.preventDefault();
@@ -32,7 +40,7 @@ export function PredictionPanel({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isLocking, onPick]);
+  }, [isLocking, onPick, shortcutsDisabled]);
 
   return (
     <div
@@ -77,7 +85,7 @@ export function PredictionPanel({
             onClick={() => onPick("positive")}
             className={cn(
               "flex min-h-[56px] items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clutch sm:px-5",
-              "border-clutch/65 bg-ink-950/92 text-chalk hover:border-clutch hover:bg-clutch hover:text-[#071A14]",
+              "border-clutch/65 bg-ink-950/95 text-chalk hover:border-clutch hover:bg-clutch hover:text-[#071A14]",
               selected === "positive" && isLocking && "border-clutch bg-clutch text-[#071A14]",
             )}
           >
@@ -102,7 +110,7 @@ export function PredictionPanel({
             onClick={() => onPick("negative")}
             className={cn(
               "flex min-h-[56px] items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-5",
-              "border-brand/65 bg-ink-950/92 text-chalk hover:border-brand hover:bg-brand-solid hover:text-white",
+              "border-brand/65 bg-ink-950/95 text-chalk hover:border-brand hover:bg-brand-solid hover:text-white",
               selected === "negative" && isLocking && "border-brand bg-brand-solid text-white",
             )}
           >

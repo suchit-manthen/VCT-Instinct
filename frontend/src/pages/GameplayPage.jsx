@@ -195,6 +195,15 @@ export default function GameplayPage() {
     setRoundIndex((index) => index + 1);
   }, [isLast, navigate, sessionId]);
 
+  // Only clear saved active session on permanent authorization/missing errors, never transient offline errors.
+  useEffect(() => {
+    if (!sessionQuery.isError) return;
+    const status = sessionQuery.error?.status;
+    if (status === 403 || status === 404) {
+      clearActiveSession(sessionId);
+    }
+  }, [sessionQuery.isError, sessionQuery.error, sessionId]);
+
   if (sessionQuery.isLoading) {
     return (
       <div className="flex min-h-screen flex-col bg-ink-900">
@@ -213,8 +222,9 @@ export default function GameplayPage() {
   }
 
   if (sessionQuery.isError) {
-    const forbidden = sessionQuery.error?.status === 403;
-    clearActiveSession(sessionId);
+    const status = sessionQuery.error?.status;
+    const forbidden = status === 403;
+    const notFound = status === 404;
     return (
       <div className="flex min-h-screen flex-col bg-ink-900">
         <GameHeader
@@ -229,17 +239,25 @@ export default function GameplayPage() {
         />
         <div className="mx-auto w-full max-w-xl px-4 py-20">
           <ErrorState
-            title={forbidden ? "This run is locked" : "Could not load the run"}
+            title={
+              forbidden
+                ? "This run is locked"
+                : notFound
+                  ? "Run not found"
+                  : "Could not load the run"
+            }
             message={
               forbidden
                 ? "This run belongs to another player or has expired on this browser. Start a fresh run to play."
-                : sessionQuery.error.message
+                : notFound
+                  ? "This run could not be found. It may have been removed or the link is incomplete."
+                  : sessionQuery.error.message
             }
-            onRetry={() => sessionQuery.refetch()}
+            onRetry={notFound ? undefined : () => sessionQuery.refetch()}
           />
           <div className="mt-4 flex justify-center gap-2">
-            <Link to="/games" className="btn-outline btn-sm">
-              Game modes
+            <Link to="/play/clutch-or-choke" className="btn-outline btn-sm">
+              Rules &amp; scoring
             </Link>
             <Link to="/" className="btn-primary btn-sm">
               Back home
@@ -295,7 +313,7 @@ export default function GameplayPage() {
 
       <main
         id="gameplay-stage"
-        className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-4 sm:px-8 sm:pt-5"
+        className="mx-auto w-full max-w-[min(1320px,calc((100dvh-144px)*16/9))] px-4 pb-4 pt-4 sm:px-8 sm:pb-6 sm:pt-5"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -310,7 +328,9 @@ export default function GameplayPage() {
           </div>
 
           <span
+            role="status"
             aria-live="polite"
+            aria-atomic="true"
             className={cn(
               "inline-flex items-center rounded-[3px] border bg-ink-850 px-3 py-1 text-xs font-semibold",
               statusMeta.tone,
@@ -333,6 +353,7 @@ export default function GameplayPage() {
               onSetupEnd={handleSetupEnd}
               onOutcomeEnd={handleOutcomeEnd}
               onReplaySetup={handleReplaySetup}
+              shortcutsDisabled={exitOpen}
             />
 
             {phase === "locked" ? (
@@ -341,6 +362,7 @@ export default function GameplayPage() {
                 selected={result?.selected_answer || selected}
                 count={countdown}
                 onSkip={handleSkipCountdown}
+                shortcutsDisabled={exitOpen}
               />
             ) : null}
           </div>
@@ -354,6 +376,7 @@ export default function GameplayPage() {
               isLocking={lockMutation.isPending}
               error={lockError}
               basePoints={session.scoring?.difficulty_points?.[clip.difficulty]}
+              shortcutsDisabled={exitOpen}
             />
           ) : null}
 
@@ -367,6 +390,7 @@ export default function GameplayPage() {
               newAchievements={newAchievements}
               onNext={handleNext}
               isLast={isLast}
+              shortcutsDisabled={exitOpen}
             />
           ) : null}
         </div>
@@ -385,7 +409,7 @@ export default function GameplayPage() {
             </button>
             <button
               type="button"
-              className="btn-danger"
+              className="btn-outline border-brand/50 text-brand hover:border-brand hover:bg-brand/10"
               onClick={() => {
                 setExitOpen(false);
                 navigate("/");

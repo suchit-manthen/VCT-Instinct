@@ -9,7 +9,7 @@ import { Spinner } from "../States";
 import { cn } from "../../lib/utils";
 
 const links = [
-  { to: "/games", label: "Modes" },
+  { to: "/play/clutch-or-choke", label: "Rules & scoring" },
   { to: "/leaderboard", label: "Leaderboard" },
 ];
 
@@ -19,6 +19,8 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const menuTriggerRef = useRef(null);
+  const mobileTriggerRef = useRef(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -35,8 +37,14 @@ export function Navbar() {
     };
     const onKey = (event) => {
       if (event.key === "Escape") {
-        setMenuOpen(false);
-        setMobileOpen(false);
+        if (menuOpen) {
+          setMenuOpen(false);
+          menuTriggerRef.current?.focus();
+        }
+        if (mobileOpen) {
+          setMobileOpen(false);
+          mobileTriggerRef.current?.focus();
+        }
       }
     };
     document.addEventListener("mousedown", closeOutside);
@@ -48,7 +56,7 @@ export function Navbar() {
   }, [menuOpen, mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-ink-950/92 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-line bg-ink-950/95 backdrop-blur-md">
       <div className="site-container flex min-h-16 items-center justify-between gap-4 py-2">
         <div className="flex items-center gap-8">
           <Logo />
@@ -93,6 +101,7 @@ export function Navbar() {
               ) : null}
               <div className="relative" ref={menuRef}>
                 <button
+                  ref={menuTriggerRef}
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
                   className="flex min-h-[36px] items-center gap-2 rounded-[3px] border border-line bg-ink-850 px-2.5 py-1.5 text-xs font-semibold text-chalk transition-colors hover:border-chalk/30 hover:bg-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -143,6 +152,7 @@ export function Navbar() {
         </div>
 
         <button
+          ref={mobileTriggerRef}
           type="button"
           onClick={() => setMobileOpen((open) => !open)}
           className="flex h-11 w-11 items-center justify-center rounded-[3px] border border-line text-chalk transition-colors hover:bg-chalk/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:hidden"
@@ -161,21 +171,31 @@ export function Navbar() {
         <div className="border-t border-line bg-ink-950 px-5 pb-6 pt-3 lg:hidden">
           <nav className="flex flex-col" aria-label="Mobile primary">
             {links.map((link) => (
-              <Link
+              <NavLink
                 key={link.label}
                 to={link.to}
-                className="border-b border-line/60 py-3 text-sm font-semibold text-mute transition-colors hover:text-chalk"
+                className={({ isActive }) =>
+                  cn(
+                    "border-b border-line/60 py-3.5 text-sm font-semibold transition-colors",
+                    isActive ? "border-brand/60 text-chalk" : "text-mute hover:text-chalk",
+                  )
+                }
               >
                 {link.label}
-              </Link>
+              </NavLink>
             ))}
             {isStaff ? (
-              <Link
+              <NavLink
                 to="/studio"
-                className="border-b border-line/60 py-3 text-sm font-semibold text-signal"
+                className={({ isActive }) =>
+                  cn(
+                    "border-b border-line/60 py-3.5 text-sm font-semibold",
+                    isActive ? "border-signal/60 text-signal" : "text-signal/90",
+                  )
+                }
               >
                 Studio
-              </Link>
+              </NavLink>
             ) : null}
           </nav>
           <div className="mt-4 flex flex-col gap-2">

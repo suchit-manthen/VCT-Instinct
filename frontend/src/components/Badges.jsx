@@ -47,7 +47,7 @@ export function RankBadge({ rank, className }) {
       : rank === 2
         ? "border-chalk/35 bg-chalk/10 text-chalk"
         : rank === 3
-          ? "border-orange-400/40 bg-orange-400/10 text-orange-300"
+          ? "border-brand/40 bg-brand/10 text-brand"
           : "border-line bg-ink-900 text-mute";
   return (
     <span

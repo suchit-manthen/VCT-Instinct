@@ -25,11 +25,13 @@ export function ClipPlayer({
   onSetupEnd,
   onOutcomeEnd,
   onReplaySetup,
+  shortcutsDisabled = false,
   className,
 }) {
   const setupRef = useRef(null);
   const revealRef = useRef(null);
   const shellRef = useRef(null);
+  const timelineBarRef = useRef(null);
   const setupBarRef = useRef(null);
   const revealBarRef = useRef(null);
   const setupFired = useRef(false);
@@ -76,11 +78,24 @@ export function ClipPlayer({
       if (revealBarRef.current) {
         revealBarRef.current.style.width = `${revealPct}%`;
       }
+      const totalPct = String(Math.round(setupPct + revealPct));
+      if (timelineBarRef.current && timelineBarRef.current.getAttribute("aria-valuenow") !== totalPct) {
+        timelineBarRef.current.setAttribute("aria-valuenow", totalPct);
+      }
       const displaySec = Math.floor(
         isRevealActive
           ? safeSetupDur + Math.min(curElapsed, safeRevealDur)
           : Math.min(curElapsed, safeSetupDur),
       );
+      const valueText = isRevealActive
+        ? `${formatClock(displaySec)} of ${formatClock(safeSetupDur + safeRevealDur)}`
+        : `${formatClock(displaySec)} elapsed`;
+      if (
+        timelineBarRef.current &&
+        timelineBarRef.current.getAttribute("aria-valuetext") !== valueText
+      ) {
+        timelineBarRef.current.setAttribute("aria-valuetext", valueText);
+      }
       if (displaySec !== lastWholeSecRef.current) {
         lastWholeSecRef.current = displaySec;
         setClockSec(displaySec);
@@ -220,10 +235,17 @@ export function ClipPlayer({
 
   // Keyboard shortcuts during playback & predicting: Space (play/pause), M (mute), R (replay)
   useEffect(() => {
+    if (shortcutsDisabled) return undefined;
     const onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const tag = event.target?.tagName;
-      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = event.target;
+      if (
+        target?.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target?.tagName)
+      ) {
+        return;
+      }
       const k = event.key.toLowerCase();
       if (k === "m") {
         event.preventDefault();
@@ -243,7 +265,7 @@ export function ClipPlayer({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, toggleMute, togglePlay, replayCurrent, onReplaySetup]);
+  }, [phase, toggleMute, togglePlay, replayCurrent, onReplaySetup, shortcutsDisabled]);
 
   const handleSetupMetadata = () => {
     const video = setupRef.current;
@@ -413,7 +435,7 @@ export function ClipPlayer({
             <button
               type="button"
               onClick={onReplaySetup}
-              className="flex min-h-[40px] items-center gap-1.5 rounded-[3px] border border-chalk/25 bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-chalk backdrop-blur transition-colors hover:border-chalk/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="hidden min-h-[40px] items-center gap-1.5 rounded-[3px] border border-chalk/25 bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-chalk backdrop-blur transition-colors hover:border-chalk/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:flex"
               aria-label="Replay setup clip"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -477,7 +499,15 @@ export function ClipPlayer({
       {showControls && !error ? (
         <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-ink-950/95 via-ink-950/50 to-transparent px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
           {/* Unified single timeline with neutral Warm Chalk fill and Signal Gold pause marker */}
-          <div className="relative mb-3 h-1.5 w-full rounded-[2px] bg-chalk/20">
+          <div
+            ref={timelineBarRef}
+            role="progressbar"
+            aria-label={isRevealActive ? "Reveal playback progress" : "Setup playback progress"}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={0}
+            className="relative mb-3 h-1.5 w-full rounded-[2px] bg-chalk/20"
+          >
             <div
               ref={setupBarRef}
               className="absolute inset-y-0 left-0 rounded-l-[2px] bg-chalk"
@@ -500,7 +530,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={togglePlay}
-                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk transition-colors hover:bg-chalk/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="flex h-11 w-11 items-center justify-center rounded-[3px] text-chalk transition-colors hover:bg-chalk/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-10 sm:w-10"
                 aria-label={playing ? "Pause clip" : "Play clip"}
               >
                 {playing ? (
@@ -512,7 +542,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={replayCurrent}
-                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="flex h-11 w-11 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-10 sm:w-10"
                 aria-label={isRevealActive ? "Replay reveal" : "Replay setup from start"}
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -520,7 +550,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={toggleMute}
-                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="flex h-11 w-11 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-10 sm:w-10"
                 aria-label={muted ? "Unmute clip audio" : "Mute clip audio"}
               >
                 {muted ? (
@@ -539,7 +569,7 @@ export function ClipPlayer({
               <button
                 type="button"
                 onClick={enterFullscreen}
-                className="flex h-10 w-10 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="flex h-11 w-11 items-center justify-center rounded-[3px] text-chalk/85 transition-colors hover:bg-chalk/10 hover:text-chalk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-10 sm:w-10"
                 aria-label="Toggle fullscreen"
               >
                 <Expand className="h-4 w-4" aria-hidden="true" />

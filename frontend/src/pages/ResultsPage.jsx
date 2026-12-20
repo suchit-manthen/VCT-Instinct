@@ -23,6 +23,7 @@ import { usePageTitle } from "../lib/usePageTitle";
 import { Avatar } from "../components/Avatar";
 import { Modal } from "../components/Modal";
 import { ErrorState, LoadingState, Spinner } from "../components/States";
+import { ReplayVideo } from "../features/gameplay/ResultPanel";
 
 function ShareModal({ open, onClose, results }) {
   const { push } = useToast();
@@ -136,15 +137,21 @@ function ShareModal({ open, onClose, results }) {
           <button type="button" onClick={download} disabled={!ready} className="btn-outline btn-sm">
             <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download PNG
           </button>
+          {canCopyImage ? (
+            <button
+              type="button"
+              onClick={copyImage}
+              disabled={!ready}
+              className={canNativeShare ? "btn-outline btn-sm" : "btn-primary btn-sm"}
+            >
+              <Image className="h-3.5 w-3.5" aria-hidden="true" /> Copy image
+            </button>
+          ) : null}
           {canNativeShare ? (
             <button type="button" onClick={nativeShare} disabled={!ready} className="btn-primary btn-sm">
               <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Share
             </button>
-          ) : (
-            <button type="button" onClick={copyImage} disabled={!ready} className="btn-primary btn-sm">
-              <Image className="h-3.5 w-3.5" aria-hidden="true" /> Copy image
-            </button>
-          )}
+          ) : null}
         </>
       }
     >
@@ -171,6 +178,7 @@ export default function ResultsPage() {
   const { isAuthenticated, user } = useAuth();
   const startRun = useStartRun();
   const [shareOpen, setShareOpen] = useState(false);
+  const [replayRound, setReplayRound] = useState(null);
 
   const resultsQuery = useQuery({
     queryKey: ["results", sessionId],
@@ -252,8 +260,12 @@ export default function ResultsPage() {
                 </p>
                 <div>
                   <span className="block text-sm font-bold text-brand">points</span>
-                  <span className="font-mono text-xs tabular-nums text-mute">
-                    {results.correct_predictions}/{results.total_rounds} correct ({results.accuracy}%)
+                  <span className="text-xs text-mute">
+                    <span className="font-mono tabular-nums">
+                      {results.correct_predictions}/{results.total_rounds}
+                    </span>{" "}
+                    correct (
+                    <span className="font-mono tabular-nums">{results.accuracy}%</span>)
                   </span>
                 </div>
               </div>
@@ -286,6 +298,7 @@ export default function ResultsPage() {
                         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       R{r.order}
+                      <span className="sr-only"> {hit ? "Hit" : "Miss"}</span>
                     </span>
                   );
                 })}
@@ -380,7 +393,9 @@ export default function ResultsPage() {
           <section>
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="display text-2xl text-chalk sm:text-3xl">Round breakdown</h2>
-              <span className="font-mono text-xs tabular-nums text-mute">{rounds.length} rounds</span>
+              <span className="text-xs text-mute">
+                <span className="font-mono tabular-nums">{rounds.length}</span> rounds
+              </span>
             </div>
             <div className="divide-y divide-line/70 overflow-hidden rounded-[4px] border border-line bg-ink-850">
               {rounds.map((round) => {
@@ -422,19 +437,31 @@ export default function ResultsPage() {
                         ) : null}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-0.5">
-                      <span
-                        className={cn(
-                          "font-mono text-base font-bold tabular-nums",
-                          correct ? "text-clutch" : "text-brand",
-                        )}
-                      >
-                        +{prediction?.points_awarded || 0}
-                        {prediction?.bonus_points ? (
-                          <span className="ml-1 text-xs text-signal">+{prediction.bonus_points}</span>
-                        ) : null}
-                      </span>
-                      <span className="text-xs text-mute">{correct ? "Hit" : "Miss"}</span>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {round.clip?.setup_url || round.clip?.reveal_url || round.reveal?.reveal_url ? (
+                        <button
+                          type="button"
+                          onClick={() => setReplayRound(round)}
+                          className="btn-outline btn-sm min-h-[40px] sm:min-h-[36px]"
+                          aria-label={`Watch round ${round.order} replay`}
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" /> Watch
+                        </button>
+                      ) : null}
+                      <div className="flex shrink-0 items-center gap-3 sm:min-w-[64px] sm:flex-col sm:items-end sm:gap-0.5">
+                        <span
+                          className={cn(
+                            "font-mono text-base font-bold tabular-nums",
+                            correct ? "text-clutch" : "text-brand",
+                          )}
+                        >
+                          +{prediction?.points_awarded || 0}
+                          {prediction?.bonus_points ? (
+                            <span className="ml-1 text-xs text-signal">+{prediction.bonus_points}</span>
+                          ) : null}
+                        </span>
+                        <span className="text-xs text-mute">{correct ? "Hit" : "Miss"}</span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -512,6 +539,13 @@ export default function ResultsPage() {
       </div>
 
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} results={results} />
+      {replayRound ? (
+        <ReplayVideo
+          clip={replayRound.clip}
+          reveal={replayRound.reveal || null}
+          onClose={() => setReplayRound(null)}
+        />
+      ) : null}
     </div>
   );
 }

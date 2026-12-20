@@ -109,10 +109,10 @@ export default function StartGamePage() {
     <div className="bg-ink-900">
       <div className="site-container py-8 sm:py-12">
         <Link
-          to="/games"
+          to="/"
           className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-mute transition-colors hover:text-chalk"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to modes
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back home
         </Link>
 
         <div className="mt-7 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
@@ -164,7 +164,7 @@ export default function StartGamePage() {
               <ul className="mt-4 space-y-3">
                 {[
                   "The setup plays automatically and pauses right before the decisive moment.",
-                  "Pick CLUTCH or CHOKE, then lock it in. Calls cannot be changed once locked.",
+                  "Click CLUTCH or CHOKE (or press C / X) to lock in immediately. Calls cannot be changed once locked.",
                   "The reveal plays after a brief countdown and your score updates immediately.",
                   "Complete all rounds to post a final score. Sign in to save progress and rank on the leaderboard.",
                 ].map((line) => (

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { FastForward } from "lucide-react";
 import { cn } from "../../lib/utils";
 
-export function CountdownOverlay({ mode, selected, count, onSkip }) {
+export function CountdownOverlay({ mode, selected, count, onSkip, shortcutsDisabled = false }) {
   const label =
     selected === "positive"
       ? mode?.positive_label || "CLUTCH"
@@ -10,10 +10,14 @@ export function CountdownOverlay({ mode, selected, count, onSkip }) {
   const isPositive = selected === "positive";
 
   useEffect(() => {
-    if (!onSkip) return undefined;
+    if (!onSkip || shortcutsDisabled) return undefined;
     const onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(event.target?.tagName)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = event.target;
+      if (target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target?.tagName)) {
+        return;
+      }
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         onSkip();
@@ -21,7 +25,7 @@ export function CountdownOverlay({ mode, selected, count, onSkip }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onSkip]);
+  }, [onSkip, shortcutsDisabled]);
 
   return (
     <div
@@ -31,7 +35,7 @@ export function CountdownOverlay({ mode, selected, count, onSkip }) {
     >
       <div
         className={cn(
-          "pointer-events-auto flex items-center gap-4 rounded-[4px] border bg-ink-950/92 px-4 py-3 shadow-card backdrop-blur-sm sm:gap-5 sm:px-5",
+          "pointer-events-auto flex items-center gap-4 rounded-[4px] border bg-ink-950/95 px-4 py-3 shadow-card backdrop-blur-sm sm:gap-5 sm:px-5",
           isPositive ? "border-clutch/60" : "border-brand/60",
         )}
       >

@@ -131,7 +131,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={togglePreview}
-                      className="inline-flex h-8 items-center gap-1 rounded-[3px] border border-line bg-ink-850 px-2.5 text-xs font-semibold text-chalk transition-colors hover:border-chalk/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-[3px] border border-line bg-ink-850 px-3 text-xs font-semibold text-chalk transition-colors hover:border-chalk/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:min-h-[32px] sm:px-2.5"
                       aria-label={previewPaused ? "Play preview video" : "Pause preview video"}
                     >
                       {previewPaused ? (
@@ -240,12 +240,13 @@ export default function HomePage() {
                           {entry.display_name || entry.username}
                         </span>
                       </Link>
-                      <span className="hidden font-mono text-xs tabular-nums text-mute sm:block">
-                        {Math.round(entry.accuracy)}% accuracy
+                      <span className="hidden text-xs text-mute sm:block">
+                        <span className="font-mono tabular-nums">{Math.round(entry.accuracy)}%</span>{" "}
+                        accuracy
                       </span>
                       <span className="text-right font-mono text-sm font-bold tabular-nums text-chalk">
                         {formatNumber(entry.score)}{" "}
-                        <span className="text-xs font-normal text-mute">pts</span>
+                        <span className="font-sans text-xs font-normal text-mute">pts</span>
                       </span>
                     </li>
                   ))}

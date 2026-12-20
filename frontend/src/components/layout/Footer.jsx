@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { LogoMark } from "../Logo";
 
 const links = [
-  { label: "Play", to: "/play/clutch-or-choke" },
-  { label: "Modes", to: "/games" },
+  { label: "Home", to: "/" },
+  { label: "Rules & scoring", to: "/play/clutch-or-choke" },
   { label: "Leaderboard", to: "/leaderboard" },
 ];
 

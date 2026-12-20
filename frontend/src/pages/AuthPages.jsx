@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, Crosshair, Eye, EyeOff, Lock, Mail, Trophy, User, Zap } from "lucide-react";
 import { useAuth } from "../providers/AuthProvider";
 import { useToast } from "../providers/ToastProvider";
 import { useStartRun } from "../lib/useStartRun";
@@ -23,15 +23,15 @@ function AuthAside({ mode }) {
         </div>
         <div className="space-y-3">
           {[
-            ["5 rounds per run", "Real VCT 1v2–1v5 clutch and choke scenarios."],
-            ["Instant reveals", "Lock your call before the decisive duel plays out."],
-            ["Live leaderboards", "Compete across daily, weekly, and all-time rankings."],
-          ].map(([title, body]) => (
+            [Crosshair, "5 rounds per run", "Real VCT 1v2–1v5 clutch and choke scenarios."],
+            [Zap, "Instant reveals", "Lock your call before the decisive duel plays out."],
+            [Trophy, "Live leaderboards", "Compete across daily, weekly, and all-time rankings."],
+          ].map(([Icon, title, body]) => (
             <div
               key={title}
               className="flex items-start gap-3 rounded-[4px] border border-line bg-ink-900/70 p-3.5"
             >
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.06em] text-chalk">{title}</p>
                 <p className="mt-0.5 text-xs text-mute">{body}</p>
@@ -39,7 +39,6 @@ function AuthAside({ mode }) {
             </div>
           ))}
         </div>
-        <p className="text-xs text-mute">Unofficial fan project · Not affiliated with Riot Games</p>
       </div>
     </div>
   );
@@ -172,9 +171,6 @@ export function LoginPage() {
               Play as guest <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-5 text-xs leading-relaxed text-mute">
-            Unofficial fan project · Accounts save permanent progress
-          </p>
         </div>
         <AuthAside mode="login" />
       </div>
@@ -213,6 +209,18 @@ export function RegisterPage() {
     event.preventDefault();
     setError("");
     const localErrors = {};
+    const trimmedUser = form.username.trim();
+    if (trimmedUser.length < 3) {
+      localErrors.username = "Username must be at least 3 characters.";
+    } else if (trimmedUser.length > 30) {
+      localErrors.username = "Username must be 30 characters or fewer.";
+    } else if (/\s/.test(trimmedUser)) {
+      localErrors.username = "Username cannot contain spaces.";
+    }
+    const trimmedEmail = form.email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      localErrors.email = "Enter a valid email address.";
+    }
     if (form.password.length < 8) {
       localErrors.password = "Use at least 8 characters.";
     }
@@ -275,12 +283,15 @@ export function RegisterPage() {
                   value={form.username}
                   onChange={update("username")}
                   aria-invalid={Boolean(fieldErrors.username)}
+                  aria-describedby={fieldErrors.username ? "register-username-error" : undefined}
                   minLength={3}
                   maxLength={30}
                   required
                 />
                 {fieldErrors.username ? (
-                  <p className="mt-1 text-xs text-brand">{fieldErrors.username}</p>
+                  <p id="register-username-error" role="alert" className="mt-1 text-xs text-brand">
+                    {fieldErrors.username}
+                  </p>
                 ) : null}
               </div>
               <div>
@@ -314,11 +325,14 @@ export function RegisterPage() {
                   value={form.email}
                   onChange={update("email")}
                   aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
                   placeholder="Optional, never shown publicly"
                 />
               </div>
               {fieldErrors.email ? (
-                <p className="mt-1 text-xs text-brand">{fieldErrors.email}</p>
+                <p id="register-email-error" role="alert" className="mt-1 text-xs text-brand">
+                  {fieldErrors.email}
+                </p>
               ) : null}
             </div>
             <div>
@@ -338,6 +352,7 @@ export function RegisterPage() {
                   value={form.password}
                   onChange={update("password")}
                   aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "register-password-error" : undefined}
                   placeholder="At least 8 characters"
                   required
                 />
@@ -355,7 +370,9 @@ export function RegisterPage() {
                 </button>
               </div>
               {fieldErrors.password ? (
-                <p className="mt-1 text-xs text-brand">{fieldErrors.password}</p>
+                <p id="register-password-error" role="alert" className="mt-1 text-xs text-brand">
+                  {fieldErrors.password}
+                </p>
               ) : null}
             </div>
             <div>
@@ -370,10 +387,15 @@ export function RegisterPage() {
                 value={form.password_confirm}
                 onChange={update("password_confirm")}
                 aria-invalid={Boolean(fieldErrors.password_confirm)}
+                aria-describedby={
+                  fieldErrors.password_confirm ? "register-confirm-error" : undefined
+                }
                 required
               />
               {fieldErrors.password_confirm ? (
-                <p className="mt-1 text-xs text-brand">{fieldErrors.password_confirm}</p>
+                <p id="register-confirm-error" role="alert" className="mt-1 text-xs text-brand">
+                  {fieldErrors.password_confirm}
+                </p>
               ) : null}
             </div>
             <button type="submit" className="btn-primary w-full" disabled={loading}>

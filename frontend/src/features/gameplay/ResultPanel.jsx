@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Flame, Play, Trophy, XCircle } from "lucide-react";
 import { Modal } from "../../components/Modal";
-import { cn, formatScore } from "../../lib/utils";
+import { cn, formatNumber } from "../../lib/utils";
 
-function ReplayVideo({ clip, reveal, onClose }) {
+export function ReplayVideo({ clip, reveal = null, onClose }) {
   const [stage, setStage] = useState("setup");
   const setupRef = useRef(null);
   const revealRef = useRef(null);
+  const revealUrl = reveal?.reveal_url || clip?.reveal_url || null;
+  const setupUrl = clip?.setup_url || revealUrl || null;
+  const hasSeparateReveal = Boolean(clip?.setup_url && revealUrl && revealUrl !== clip.setup_url);
 
   useEffect(() => {
     if (stage === "reveal" && revealRef.current) {
-      revealRef.current.currentTime = 0;
+      try {
+        revealRef.current.currentTime = 0;
+      } catch {
+        /* noop */
+      }
       revealRef.current.play().catch(() => {});
+    } else if (stage === "setup" && revealRef.current) {
+      revealRef.current.pause();
     }
   }, [stage]);
 
@@ -19,15 +28,15 @@ function ReplayVideo({ clip, reveal, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={reveal?.title || clip.title || "Replay clip"}
+      title={reveal?.title || clip?.title || "Replay clip"}
       subtitle="Replays do not affect your score."
       width="max-w-3xl"
     >
       <div className="relative aspect-video overflow-hidden rounded-[4px] border border-line bg-black">
         <video
           ref={setupRef}
-          src={clip.setup_url}
-          poster={clip.poster_url}
+          src={setupUrl}
+          poster={clip?.poster_url}
           className={cn(
             "absolute inset-0 h-full w-full object-contain",
             stage === "reveal" ? "pointer-events-none opacity-0" : "opacity-100",
@@ -36,13 +45,13 @@ function ReplayVideo({ clip, reveal, onClose }) {
           autoPlay
           playsInline
           onEnded={() => {
-            if (reveal?.reveal_url) setStage("reveal");
+            if (hasSeparateReveal) setStage("reveal");
           }}
         />
-        {reveal?.reveal_url ? (
+        {hasSeparateReveal ? (
           <video
             ref={revealRef}
-            src={reveal.reveal_url}
+            src={revealUrl}
             preload="auto"
             className={cn(
               "absolute inset-0 h-full w-full object-contain",
@@ -55,16 +64,32 @@ function ReplayVideo({ clip, reveal, onClose }) {
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-mute">
         <span>
-          {clip.context?.map || "VCT Round"} ·{" "}
-          {stage === "setup" ? "Playing setup (continues into reveal)." : "Playing reveal."}
+          {clip?.context?.map || "VCT Round"} ·{" "}
+          {!hasSeparateReveal
+            ? "Playing full replay."
+            : stage === "setup"
+              ? "Playing setup (continues into reveal)."
+              : "Playing reveal."}
         </span>
-        {stage === "reveal" ? (
+        {hasSeparateReveal && stage === "reveal" ? (
           <button
             type="button"
             onClick={() => {
+              if (revealRef.current) {
+                revealRef.current.pause();
+                try {
+                  revealRef.current.currentTime = 0;
+                } catch {
+                  /* noop */
+                }
+              }
               setStage("setup");
               if (setupRef.current) {
-                setupRef.current.currentTime = 0;
+                try {
+                  setupRef.current.currentTime = 0;
+                } catch {
+                  /* noop */
+                }
                 setupRef.current.play().catch(() => {});
               }
             }}
@@ -87,6 +112,7 @@ export function ResultPanel({
   newAchievements = [],
   onNext,
   isLast,
+  shortcutsDisabled = false,
 }) {
   const [replayOpen, setReplayOpen] = useState(false);
   const correct = result?.is_correct;
@@ -101,10 +127,17 @@ export function ResultPanel({
   const bonus = result?.bonus_points || 0;
 
   useEffect(() => {
-    if (replayOpen) return undefined;
+    if (replayOpen || shortcutsDisabled) return undefined;
     const onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(event.target?.tagName)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = event.target;
+      if (
+        target?.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target?.tagName)
+      ) {
+        return;
+      }
       if (event.key === "Enter") {
         event.preventDefault();
         onNext();
@@ -112,10 +145,15 @@ export function ResultPanel({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [replayOpen, onNext]);
+  }, [replayOpen, shortcutsDisabled, onNext]);
 
   return (
     <>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {correct
+          ? `Called it. You picked ${selectedLabel} and nailed it. Plus ${result?.points_awarded || 0} points.`
+          : `Not this time. You picked ${selectedLabel}. It ended as a ${correctLabel}. Plus 0 points.`}
+      </div>
       {/* Overlaid inside 16:9 video on desktop (md+); docked cleanly below video on mobile (<md) so it never clips */}
       <div className="animate-fade-up border-t border-line bg-ink-850 p-4 md:absolute md:inset-0 md:z-20 md:flex md:flex-col md:items-center md:justify-center md:border-t-0 md:bg-transparent md:bg-gradient-to-t md:from-ink-950/95 md:via-ink-950/70 md:to-ink-950/35 md:p-6">
         <div
@@ -149,6 +187,11 @@ export function ResultPanel({
                     ? `You picked ${selectedLabel} and nailed it.`
                     : `You picked ${selectedLabel} — it ended as a ${correctLabel}.`}
                 </p>
+                {reveal?.title ? (
+                  <p className="mt-1.5 truncate text-xs font-medium text-chalk/80">
+                    {reveal.title}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -159,7 +202,7 @@ export function ResultPanel({
                   correct ? "text-clutch" : "text-brand",
                 )}
               >
-                {correct ? `+${formatScore(result?.points_awarded || 0)}` : "+0"}
+                {correct ? `+${formatNumber(result?.points_awarded || 0)}` : "+0"}
               </span>
               <span className="mt-1 block text-xs text-mute">
                 {bonus > 0 ? `+${bonus} streak` : "points"}
@@ -176,7 +219,7 @@ export function ResultPanel({
                 </span>
               ) : null}
               {newAchievements.map((achievement) => (
-                <span key={achievement.slug} className="chip border-signal/40 text-signal">
+                <span key={achievement.code || achievement.name} className="chip border-signal/40 text-signal">
                   <Trophy className="h-3.5 w-3.5" aria-hidden="true" /> {achievement.name}
                 </span>
               ))}

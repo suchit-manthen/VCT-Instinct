@@ -53,8 +53,8 @@ export function pluralize(count, singular, plural) {
 export const difficultyTone = {
   easy: "text-clutch border-clutch/30 bg-clutch/5",
   medium: "text-signal border-signal/30 bg-signal/5",
-  hard: "text-orange-400 border-orange-400/30 bg-orange-400/5",
-  insane: "text-choke border-choke/30 bg-choke/5",
+  hard: "text-brand border-brand/35 bg-brand/5",
+  insane: "text-brand-bright border-brand/60 bg-brand/15",
 };
 
 export const difficultyLabel = {
@@ -71,8 +71,7 @@ export function modeAccent(mode) {
 export function ratingTone(score) {
   if (score >= 900) return "text-signal";
   if (score >= 700) return "text-clutch";
-  if (score >= 500) return "text-cyan-300";
-  if (score >= 300) return "text-orange-300";
+  if (score >= 500) return "text-chalk";
   return "text-mute";
 }
 

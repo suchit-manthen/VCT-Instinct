@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -64,10 +64,11 @@ function metricTone(score, sort, period, rank) {
 
 function Podium({ entries, scoreType, sort, period }) {
   if (entries.length < 3) return null;
-  const order = [entries[1], entries[0], entries[2]];
+  const orderClass = (rank) =>
+    rank === 1 ? "sm:order-2" : rank === 2 ? "sm:order-1" : "sm:order-3";
   return (
     <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-      {order.map((entry) => {
+      {entries.map((entry) => {
         const first = entry.rank === 1;
         return (
           <Link
@@ -75,6 +76,7 @@ function Podium({ entries, scoreType, sort, period }) {
             to={`/profile/${entry.username}`}
             className={cn(
               "group relative overflow-hidden rounded-[4px] border bg-ink-850 p-5 text-center shadow-soft transition-colors hover:border-chalk/35",
+              orderClass(entry.rank),
               first ? "border-signal/45 sm:pb-8 sm:pt-7" : "border-line",
             )}
           >
@@ -86,7 +88,7 @@ function Podium({ entries, scoreType, sort, period }) {
                 <Medal
                   className={cn(
                     "h-4 w-4",
-                    entry.rank === 2 ? "text-chalk/75" : "text-orange-400",
+                    entry.rank === 2 ? "text-chalk/75" : "text-brand",
                   )}
                   aria-hidden="true"
                 />
@@ -140,6 +142,7 @@ export default function LeaderboardPage() {
     queryKey: ["leaderboard", period, sort],
     queryFn: () => api(`/api/leaderboard/?period=${period}&sort=${sort}`),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 
   const board = boardQuery.data;
@@ -260,7 +263,7 @@ export default function LeaderboardPage() {
                 onClick={() => setSort(item.key)}
                 aria-pressed={sort === item.key}
                 className={cn(
-                  "min-h-[36px] rounded-[3px] border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                  "min-h-[44px] rounded-[3px] border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:min-h-[36px]",
                   sort === item.key
                     ? "border-brand/60 bg-brand/15 text-chalk"
                     : "border-line text-mute hover:border-chalk/35 hover:text-chalk",
@@ -298,7 +301,7 @@ export default function LeaderboardPage() {
             }
           />
         ) : (
-          <>
+          <div className={cn("transition-opacity duration-150", boardQuery.isFetching && "opacity-70")}>
             <Podium entries={entries.slice(0, 3)} scoreType={scoreType} sort={sort} period={period} />
 
             {tableEntries.length ? (
@@ -473,7 +476,7 @@ export default function LeaderboardPage() {
                 </p>
               </div>
             ) : null}
-          </>
+          </div>
         )}
       </div>
     </div>

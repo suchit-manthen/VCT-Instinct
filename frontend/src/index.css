@@ -127,7 +127,7 @@ p {
   }
 
   .input {
-    @apply w-full rounded-[3px] border border-line bg-ink-950 px-3.5 py-2.5 font-sans text-sm text-chalk placeholder:text-mute/60 transition-colors duration-150 focus:border-brand focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand;
+    @apply w-full rounded-[3px] border border-line bg-ink-950 px-3.5 py-2.5 font-sans text-sm text-chalk placeholder:text-mute/80 transition-colors duration-150 focus:border-brand focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand;
   }
 
   .select {

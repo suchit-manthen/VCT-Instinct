@@ -66,7 +66,7 @@ export async function createResultCard(results) {
   ctx.font = "700 15px Manrope, sans-serif";
   ctx.fillText(player, WIDTH - 56, 46);
   ctx.fillStyle = "#9BA8B5";
-  ctx.font = "500 12px 'JetBrains Mono', monospace";
+  ctx.font = "600 12px Manrope, sans-serif";
   ctx.fillText(
     new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase(),
     WIDTH - 56,
@@ -128,8 +128,12 @@ export async function createResultCard(results) {
   ctx.textAlign = "left";
 
   // Right 2x2 stat grid + Clutch vs Choke split card
-  const clutchRounds = rounds.filter((r) => r.reveal?.correct_answer === "positive");
-  const chokeRounds = rounds.filter((r) => r.reveal?.correct_answer === "negative");
+  const clutchRounds = rounds.filter(
+    (r) => (r.reveal?.correct_answer || r.prediction?.correct_answer) === "positive",
+  );
+  const chokeRounds = rounds.filter(
+    (r) => (r.reveal?.correct_answer || r.prediction?.correct_answer) === "negative",
+  );
   const clutchHits = clutchRounds.filter((r) => r.prediction?.is_correct).length;
   const chokeHits = chokeRounds.filter((r) => r.prediction?.is_correct).length;
 
