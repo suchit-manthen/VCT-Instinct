@@ -198,10 +198,13 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
 }
 
-CORS_ALLOWED_ORIGINS = env_list(
-    "CORS_ALLOWED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173",
-)
+CORS_ALLOWED_ORIGINS = [
+    origin.rstrip("/")
+    for origin in env_list(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+]
 CORS_ALLOW_HEADERS = [
     "accept",
     "authorization",
@@ -212,10 +215,13 @@ CORS_ALLOW_HEADERS = [
     "x-guest-token",
     "x-requested-with",
 ]
-CSRF_TRUSTED_ORIGINS = env_list(
-    "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173",
-)
+CSRF_TRUSTED_ORIGINS = [
+    origin.rstrip("/")
+    for origin in env_list(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+]
 CORS_ALLOW_CREDENTIALS = False
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
